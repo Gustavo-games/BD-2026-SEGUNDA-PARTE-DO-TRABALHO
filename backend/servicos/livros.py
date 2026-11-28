@@ -5,6 +5,16 @@ class LivrosDatabase:
     def __init__(self, db_provider=DatabaseManager()) -> None:
         self.db = db_provider
 
+
+    def get_giros(self, biblioteca, livro, data_inicio, data_fim, tipo):
+        query = """
+
+        SELECT L.titulo, count()
+
+        """
+        return self.db.execute_select_all(query)
+
+
     def get_livros(self, rg: str, editora: str, livro: str):
         query = """
                 SELECT * FROM livros l

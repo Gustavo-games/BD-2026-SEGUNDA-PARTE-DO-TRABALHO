@@ -8,9 +8,9 @@ class DatabaseManager:
 
     def __init__(self) -> None:
         self.conn = psycopg2.connect(
-            dbname="<nomeBD>",
-            user="<usuario>",
-            password="<senhaBD>",
+            dbname="Bibliotaca",
+            user="postgres",
+            password="100senhas",
             host="127.0.0.1",
             port=5432,
         )
