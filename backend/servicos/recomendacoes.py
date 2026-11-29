@@ -61,7 +61,7 @@ class RecomendacoesDatabase:
                 SELECT l.ISBN, l.titulo
                 FROM historico h
                 JOIN Livro l ON l.ISBN = h.ISBN
-                WHERE h.cpf = (
+                WHERE h.cpf IN (
                         -- usuário com mais livros em comum com o CPF informado
                         SELECT cpf
                         FROM historico
