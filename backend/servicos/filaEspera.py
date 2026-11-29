@@ -27,7 +27,7 @@ class FilaDatabase:
                 COUNT(*)  AS tamanho_fila
             FROM Fila_Espera f
             JOIN Livro l ON l.ISBN = f.ISBN
-            WHERE (%(bibNo)s IS NULL OR f.bib_No = %(bibNo)s -- (filtro de biblioteca)
+            WHERE (%(bibNo)s IS NULL OR f.bib_No = %(bibNo)s) -- (filtro de biblioteca)
             GROUP BY l.ISBN, l.titulo 
             ORDER BY tamanho_fila DESC, l.titulo
             LIMIT %(limite)s; -- (Escolher o limite)
@@ -58,5 +58,5 @@ class FilaDatabase:
             "bibNo" : bibNo or None
         }
 
-        return self.db.execute_select_all(query)
+        return self.db.execute_select_all(query, params)
         
