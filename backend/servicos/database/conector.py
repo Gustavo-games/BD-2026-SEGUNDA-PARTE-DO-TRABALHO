@@ -16,10 +16,10 @@ class DatabaseManager:
         )
         self.cursor = self.conn.cursor(cursor_factory=DictCursor)
 
-    def execute_statement(self, statement: str) -> bool:
+    def execute_statement(self, statement: str, params: dict[str, Any]) -> bool:
         "Usado para Inserções, Deleções, Alter Tables"
         try:
-            self.cursor.execute(statement)
+            self.cursor.execute(statement, params)
             self.conn.commit()
         except:
             self.conn.reset()

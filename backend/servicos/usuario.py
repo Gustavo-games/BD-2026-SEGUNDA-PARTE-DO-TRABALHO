@@ -35,7 +35,7 @@ class UsuarioDatabase:
             "cpf" : cpf
         }
     
-    def get_atrasos(self, cpf, biblioteca): # livro, biblioteca, data prevista e dias de atraso (pessoa + biblioteca), ordenado por maior atraso
+    def get_atrasos(self, cpf, bibNo): # livro, biblioteca, data prevista e dias de atraso (pessoa + biblioteca), ordenado por maior atraso
         query = """
             SELECT l.titulo  AS livro,
                 b.nome  AS biblioteca,
@@ -46,7 +46,7 @@ class UsuarioDatabase:
             JOIN Biblioteca b ON b.Bib_No = e.bib_No
             WHERE m.tipo = 'usuario'
                 AND m.cpf = %(cpf)s
-                AND e.bib_No = %(bib)s
+                AND e.bib_No = %(bibNo)s
                 AND m.data_fim IS NULL
                 AND m.expec_fim < CURRENT_DATE
             ORDER BY dias_atraso DESC;
@@ -54,7 +54,7 @@ class UsuarioDatabase:
 
         params = {
             "cpf": cpf,
-            "bib": biblioteca
+            "bibNo": bibNo
         }
         
         return self.db.execute_select_all(query)

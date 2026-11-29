@@ -37,33 +37,6 @@ class AtrasosDatabase:
         return self.db.execute_select_all(query)
 
 
-    def get_atrasosPorUsuario(self, limite: int,  bibNo, cpf):
-        query = """
-            SELECT u.nome   AS usuario,
-                b.nome   AS biblioteca,
-                COUNT(*) AS total_atrasos
-            FROM Emprestimo m
-            JOIN Exemplar   e ON e.ID     = m.id_ex
-            JOIN Usuario    u ON u.CPF    = m.cpf
-            JOIN Biblioteca b ON b.Bib_No = e.bib_No
-            WHERE m.tipo = 'usuario'
-            AND m.data_fim IS NULL
-            AND m.expec_fim < CURRENT_DATE
-            AND (%(bibNo)s IS NULL OR e.bib_No = %(bibNo)s)
-            AND (%(cpf)s IS NULL OR m.cpf = %(cpf)s)
-            GROUP BY u.CPF, b.Bib_No
-            ORDER BY total_atrasos DESC
-            LIMIT %(limite)s;
-            """
-
-        params = {
-            "bibNo" : bibNo or None,
-            "cpf" : cpf or None,
-            "limite" : limite or None
-        }
-
-        return self.db.execute_select_all(query);
-
 
     def get_countAtrasos(self):
         query = """
@@ -111,3 +84,31 @@ class AtrasosDatabase:
         }
 
         return self.db.execute_select_all(query, params);
+
+    def get_atrasosPorUsuario(self, limite: int,  bibNo, cpf):
+        query = """
+            SELECT u.nome   AS usuario,
+                b.nome   AS biblioteca,
+                COUNT(*) AS total_atrasos
+            FROM Emprestimo m
+            JOIN Exemplar   e ON e.ID     = m.id_ex
+            JOIN Usuario    u ON u.CPF    = m.cpf
+            JOIN Biblioteca b ON b.Bib_No = e.bib_No
+            WHERE m.tipo = 'usuario'
+            AND m.data_fim IS NULL
+            AND m.expec_fim < CURRENT_DATE
+            AND (%(bibNo)s IS NULL OR e.bib_No = %(bibNo)s)
+            AND (%(cpf)s IS NULL OR m.cpf = %(cpf)s)
+            GROUP BY u.CPF, b.Bib_No
+            ORDER BY total_atrasos DESC
+            LIMIT %(limite)s;
+            """
+
+        params = {
+            "bibNo" : bibNo or None,
+            "cpf" : cpf or None,
+            "limite" : limite or None
+        }
+
+        return self.db.execute_select_all(query);
+

@@ -5,21 +5,21 @@ class FilaDatabase:
     def __init__(self, db_provider=DatabaseManager()) -> None:
         self.db = db_provider
 
-    def post_espera(self, Biblioteca, isbn, cpf): # Insere um usuario na fila de espera
-        post = f"""
+    def post_espera(self, bibNo, isbn, cpf): # Insere um usuario na fila de espera
+        post = """
             INSERT INTO Fila_Espera (bib_No, ISBN, cpf, data_hora)
-            VALUES (%(bib)s, %(isbn)s, %(cpf)s, NOW())
+            VALUES (%(bibNo)s, %(isbn)s, %(cpf)s, NOW())
         """
 
         params = {
-            "bib" : Biblioteca,
+            "bibNo" : bibNo,
             "isbn": isbn,
             "cpf": cpf
         }
 
-        return self.db.execute_select_all(post,params)
+        return self.db.execute_statement(post,params)
 
-    def get_maioresFilas(self, biblioteca, limite): #  Maiores filas de uma biblioteca (tamanho + nome do livro)
+    def get_maioresFilas(self, bibNo, limite): #  Maiores filas de uma biblioteca (tamanho + nome do livro)
 
 
         query = """
@@ -27,21 +27,21 @@ class FilaDatabase:
                 COUNT(*)  AS tamanho_fila
             FROM Fila_Espera f
             JOIN Livro l ON l.ISBN = f.ISBN
-            WHERE (%(bib)s IS NULL OR f.bib_No = %(bib)s -- (filtro de biblioteca)
+            WHERE (%(bibNo)s IS NULL OR f.bib_No = %(bibNo)s -- (filtro de biblioteca)
             GROUP BY l.ISBN, l.titulo 
             ORDER BY tamanho_fila DESC, l.titulo
             LIMIT %(limite)s; -- (Escolher o limite)
         """
 
         params = {
-            "bib" : biblioteca or None,
+            "bibNo" : bibNo or None,
             "limite" : limite or None
         }
 
 
         return self.db.execute_select_all(query, params)
 
-    def get_filaBiblioteca(self, biblioteca): # Fila atual de uma biblioteca, agrupada por livro, ordenada por data/hora ascendente (posição = ordem de chegada)
+    def get_filaBiblioteca(self, bibNo): # Fila atual de uma biblioteca, agrupada por livro, ordenada por data/hora ascendente (posição = ordem de chegada)
 
         query = """
             SELECT l.titulo AS livro,
@@ -49,13 +49,13 @@ class FilaDatabase:
                 f.data_hora
             FROM Fila_Espera f JOIN Livro   l ON l.ISBN = f.ISBN
             JOIN Usuario u ON u.CPF  = f.cpf
-            WHERE f.bib_No = %(bib)s (filtro de biblioteca)
+            WHERE f.bib_No = %(bibNo)s -- (filtro de biblioteca)
             ORDER BY l.titulo, f.data_hora ASC;
 
         """
 
         params = {
-            "bib" : biblioteca or None
+            "bibNo" : bibNo or None
         }
 
         return self.db.execute_select_all(query)

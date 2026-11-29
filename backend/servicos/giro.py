@@ -4,7 +4,7 @@ class GiroDatabase:
     def __init__(self, db_provider=DatabaseManager()) -> None:
         self.db = db_provider
 
-    def get_consultaEemprestimo(self, ):
+    def get_consultaEemprestimo(self, biblioteca, livro, data_ini, data_fim):
         query = """
                 WITH EM AS (
                     SELECT L.ISBN, L.titulo, BIB.Bib_No, BIB.nome,
@@ -15,14 +15,14 @@ class GiroDatabase:
                     LEFT JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
                     LEFT JOIN Emprestimo EM ON EM.id_ex = E.ID
                 ‘(if data_fim >= CurrentDate)
-                        AND EM.data_ini BETWEEN DATE 'AAAA-MM-DD'AND DATE 'AAAA-MM-DD' ‘
+                        AND EM.data_ini BETWEEN DATE %(data_inicio)s AND DATE  %(data_fim)s ‘
                 ‘if (data_fim<CurrentDate)
-                    AND EM.data_ini >= DATE :data_inicio
-                    AND EM.data_fim <= DATE :data_fim
+                    AND EM.data_ini >= DATE %(data_inicio)s
+                    AND EM.data_fim <= DATE %(data_fim)s
                 ‘
                     WHERE EM.tipo = ‘usuario’(necessario) 
-                AND BIB.nome = :bib -filtro de biblioteca 
-                AND L.titulo LIKE ‘% :livro %’ -filtro de livro
+                AND BIB.nome = %(bib)s -- filtro de biblioteca 
+                AND L.titulo LIKE %(livro)s -- filtro de livro
 
                     GROUP BY L.ISBN, BIB.Bib_No
                 ),
@@ -36,11 +36,11 @@ class GiroDatabase:
                     LEFT JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
                     LEFT JOIN Busca B ON B.ISBN = L.ISBN
                         AND B.bib_No = BIB.Bib_No
-                        AND DATE(B.data_hora) BETWEEN DATE :data_inicio
-                                                AND DATE :data_fim
+                        AND DATE(B.data_hora) BETWEEN DATE %(data_inicio)s
+                                                AND DATE %(data_fim)s
 
-                    WHERE BIB.nome = :bib filtro de biblioteca
-                AND L.titulo LIKE ‘% :livro %’ -filtro de livro
+                    WHERE BIB.nome = %(bib)s -- filtro de biblioteca
+                AND L.titulo LIKE %(livro)s -- filtro de livro
 
                     GROUP BY L.ISBN, BIB.Bib_No
                 )
@@ -58,7 +58,14 @@ class GiroDatabase:
 
         """
 
-        return self.db.execute_select_all(query)
+        params = {
+            "bib": biblioteca,
+            "livro": f"%{livro}%" if livro else None,
+            "data_inicio": data_ini,
+            "data_fim": data_fim
+        }
+
+        return self.db.execute_select_all(query, params)
 
     def get_totalConsultas(self): # Retorna o total de consultas na tabela "busca"
         query = f"""
@@ -88,7 +95,7 @@ class GiroDatabase:
         return self.db.execute_select_all(query)
 
     def get_tabelaEmprestimo(self, nomeBiblioteca, livro, ):
-        query = f"""
+        query = """
             SELECT L.titulo AS Livro, BIB.nome AS Biblioteca,
                 COUNT(EM.cod_emp) AS emprestimos,
                 COUNT(DISTINCT E.ID) AS exemplares, COUNT(EM.cod_emp)::NUMERIC/COUNT(DISTINCT E.ID) AS giro
@@ -97,14 +104,14 @@ class GiroDatabase:
             LEFT JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
             LEFT JOIN Emprestimo EM ON EM.id_ex = E.ID
         ‘(if data_fim >= CurrentDate)
-                AND EM.data_ini BETWEEN DATE '%(data_ini)s'AND DATE '%(expec_)s' ‘
+                AND EM.data_ini BETWEEN DATE %(data_ini)sAND DATE %(expec_)s ‘
         ‘if (data_fim<CurrentDate)
-            AND EM.data_ini >= DATE 'AAAA-MM-DD'
-        AND EM.data_fim <= DATE 'AAAA-MM-DD'
+            AND EM.data_ini >= DATE %(data_ini)s
+        AND EM.data_fim <= DATE '%(data_fim)s'
         ‘
             WHERE EM.tipo = ‘usuario’(necessario) 
-        AND BIB.nome IN ('nome da biblioteca')-filtro de biblioteca 
-        AND L.titulo LIKE ‘%nome do livro%’ -filtro de livro
+        AND BIB.nome IN ('nome da biblioteca') -- filtro de biblioteca 
+        AND L.titulo LIKE ‘%nome do livro%’ -- filtro de livro
 
         GROUP BY L.ISBN, BIB.Bib_No"""
         
@@ -112,7 +119,7 @@ class GiroDatabase:
         return self.db.execute_select_all(query) 
 
     def get_tabelaConsulta(self, nomeBiblioteca, livro, data_ini, data_fim):
-        query = f"""
+        query = """
             SELECT 
                 L.titulo AS Livro, 
                 BIB.nome AS Biblioteca,
