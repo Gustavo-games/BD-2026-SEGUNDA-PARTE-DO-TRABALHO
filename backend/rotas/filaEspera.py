@@ -21,7 +21,7 @@ def get_usuarios_com_mais_atraso():
     bibNo = request.args.get("bibNo", type=int)
     limite = request.args.get("limite", type=int)
 
-    return jsonify(FilaDatabase().get_maioresFilas(limite)), 200
+    return jsonify(FilaDatabase().get_maioresFilas(bibNo, limite)), 200
 
 @filaEspera_blueprint.route("/filaEspera/biblioteca", methods=["GET"])
 def get_fila_espera():

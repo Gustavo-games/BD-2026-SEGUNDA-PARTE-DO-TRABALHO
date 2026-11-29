@@ -34,6 +34,8 @@ class UsuarioDatabase:
         params = {
             "cpf" : cpf
         }
+
+        return self.db.execute_select_all(query, params)
     
     def get_atrasos(self, cpf, bibNo): # livro, biblioteca, data prevista e dias de atraso (pessoa + biblioteca), ordenado por maior atraso
         query = """
@@ -57,5 +59,5 @@ class UsuarioDatabase:
             "bibNo": bibNo
         }
         
-        return self.db.execute_select_all(query)
+        return self.db.execute_select_all(query, params)
 

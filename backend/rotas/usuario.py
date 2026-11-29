@@ -24,6 +24,5 @@ def get_contar_atrasos():
 def get_maiorAtraso():
 
     cpf = request.args.get("cpf","")
-    bibNo = request.args.get("bibNo", type=int)
     
-    return jsonify(UsuarioDatabase().get_maiorAtraso(cpf, bibNo))
+    return jsonify(UsuarioDatabase().get_maiorAtraso(cpf))
