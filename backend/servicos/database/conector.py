@@ -8,7 +8,7 @@ class DatabaseManager:
 
     def __init__(self) -> None:
         self.conn = psycopg2.connect(
-            dbname="Bibliotaca",
+            dbname="Biblioteca",
             user="postgres",
             password="100senhas",
             host="127.0.0.1",
@@ -26,14 +26,14 @@ class DatabaseManager:
             return False
         return True
 
-    def execute_select_all(self, query: str) -> list[dict[str, Any]]:
+    def execute_select_all(self, query: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         "Usado para SELECTS no geral"
-        self.cursor.execute(query)
+        self.cursor.execute(query, params)
         return [dict(item) for item in self.cursor.fetchall()]
 
-    def execute_select_one(self, query: str) -> dict | None:
+    def execute_select_one(self, query: str, params: dict[str, Any] | None = None) -> dict | None:
         "Usado para SELECT com apenas uma linha de resposta"
-        self.cursor.execute(query)
+        self.cursor.execute(query, params)
         query_result = self.cursor.fetchone()
 
         if not query_result:

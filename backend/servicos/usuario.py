@@ -5,27 +5,57 @@ class UsuarioDatabase:
     def __init__(self, db_provider=DatabaseManager()) -> None:
         self.db = db_provider
 
-    # def get_livros(self, rg: str, editora: str, livro: str):
-    #     query = """
-    #             SELECT * FROM livros l
-    #             LEFT JOIN editora e ON e.id = l.editora_id 
-    #             LEFT JOIN escreve es ON es.isbn = l.isbn
-    #             LEFT JOIN autor a ON a.rg = es.rg
-    #             """
+    def get_countAtrasos(self, cpf): # Número de livros em atraso
+        query = """
+            SELECT COUNT(*) AS livros_em_atraso
+            FROM Emprestimo 
+            WHERE tipo = 'usuario'
+            AND cpf = %(cpf)s
+            AND data_fim IS NULL
+            AND expec_fim < CURRENT_DATE;
+            """
 
-    #     if rg:
-    #         query += f"WHERE a.rg = '{rg}'\n"
+        params = {
+            "cpf" : cpf
+        }
 
-    #     if editora:
-    #         if "WHERE" in query:
-    #             query += f"AND e.id = {editora}\n"
-    #         else:
-    #             query += f"WHERE e.id = {editora}\n"
+        return self.db.execute_select_all(query, params);
 
-    #     if livro:
-    #         if "WHERE" in query:
-    #             query += f"AND l.isbn = '{livro}'\n"
-    #         else:
-    #             query += f"WHERE es.isbn = '{livro}'\n"
+    def get_maiorAtraso(self, cpf): # Dias de atraso do livro mais atrasado
+        query = """
+            SELECT CURRENT_DATE - MIN(expec_fim) AS maior_atraso_dias
+            FROM Emprestimo
+            WHERE tipo = 'usuario'
+            AND cpf = %(cpf)s
+            AND data_fim IS NULL
+            AND expec_fim < CURRENT_DATE
+            """
 
-    #     return self.db.execute_select_all(query)
+        params = {
+            "cpf" : cpf
+        }
+    
+    def get_atrasos(self, cpf, biblioteca): # livro, biblioteca, data prevista e dias de atraso (pessoa + biblioteca), ordenado por maior atraso
+        query = """
+            SELECT l.titulo  AS livro,
+                b.nome  AS biblioteca,
+                m.expec_fim  AS data_prevista,
+                (CURRENT_DATE - m.expec_fim)   AS dias_atraso
+            FROM Emprestimo m JOIN Exemplar   e ON e.ID  = m.id_ex
+            JOIN Livro  l ON l.ISBN   = e.ISBN
+            JOIN Biblioteca b ON b.Bib_No = e.bib_No
+            WHERE m.tipo = 'usuario'
+                AND m.cpf = %(cpf)s
+                AND e.bib_No = %(bib)s
+                AND m.data_fim IS NULL
+                AND m.expec_fim < CURRENT_DATE
+            ORDER BY dias_atraso DESC;
+        """
+
+        params = {
+            "cpf": cpf,
+            "bib": biblioteca
+        }
+        
+        return self.db.execute_select_all(query)
+
