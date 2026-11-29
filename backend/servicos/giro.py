@@ -1,7 +1,7 @@
-from datetime import date
-import datetime
+from datetime import date, datetime
 
 from servicos.database.conector import DatabaseManager
+
 
 class GiroDatabase:
     def __init__(self, db_provider=DatabaseManager()) -> None:
@@ -15,80 +15,82 @@ class GiroDatabase:
         else:
             data_fim_dt = data_fim
 
-        if data_fim_dt and data_fim_dt >= hoje:
-            filtro_data = "AND EM.data_ini BETWEEN %(data_inicio)s AND %(data_fim)s"
-        elif data_fim_dt and data_fim_dt < hoje:
-            filtro_data = "AND EM.data_ini >= %(data_inicio)s AND EM.data_fim <= %(data_fim)s"
+        # Filtro de data dos emprestimos (entra no LEFT JOIN de Emprestimo)
+        if data_ini and data_fim_dt and data_fim_dt >= hoje:
+            filtro_emprestimo = "AND EM.data_ini BETWEEN %(data_inicio)s AND %(data_fim)s"
+        elif data_ini and data_fim_dt and data_fim_dt < hoje:
+            filtro_emprestimo = "AND EM.data_ini >= %(data_inicio)s AND EM.data_fim <= %(data_fim)s"
         else:
-            filtro_data = ""
+            filtro_emprestimo = ""
+
+        # Filtro de data das consultas (entra no LEFT JOIN de Busca)
+        if data_ini and data_fim_dt:
+            filtro_busca = "AND DATE(B.data_hora) BETWEEN %(data_inicio)s AND %(data_fim)s"
+        else:
+            filtro_busca = ""
 
         query = f"""
-            WITH resumo_emprestimos AS (
-                SELECT
-                    L.ISBN,
-                    L.titulo,
-                    BIB.Bib_No,
-                    BIB.nome,
+            WITH Emprestimos AS (
+                SELECT L.ISBN, L.titulo, BIB.Bib_No, BIB.nome,
                     COUNT(EM.cod_emp) AS emprestimos,
                     COUNT(DISTINCT E.ID) AS exemplares
-                FROM Livro L
-                LEFT JOIN Exemplar E ON E.ISBN = L.ISBN
-                LEFT JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
-                LEFT JOIN Emprestimo EM
-                    ON EM.id_ex = E.ID
-                    AND EM.tipo = 'usuario'
-                    {filtro_data}
-                WHERE (%(bib)s IS NULL OR BIB.nome = %(bib)s)
-                AND (%(livro)s IS NULL OR L.titulo ILIKE %(livro)s)
+
+                FROM Livro L JOIN Exemplar E ON E.ISBN = L.ISBN
+                JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
+                LEFT JOIN Emprestimo EM ON EM.id_ex = E.ID
+                    AND EM.tipo = 'usuario' -- necessario
+                    {filtro_emprestimo}
+
+                WHERE (%(bib)s IS NULL OR BIB.nome = %(bib)s) -- filtro de biblioteca
+                AND (%(livro)s IS NULL OR L.titulo ILIKE %(livro)s) -- filtro de livro
+
                 GROUP BY L.ISBN, L.titulo, BIB.Bib_No, BIB.nome
             ),
 
-                Consultas AS (
-                    SELECT L.ISBN, L.titulo, BIB.Bib_No, BIB.nome,
-                        COUNT(B.cpf) AS consultas,
-                        COUNT(DISTINCT E.ID) AS exemplares
+            Consultas AS (
+                SELECT L.ISBN, L.titulo, BIB.Bib_No, BIB.nome,
+                    COUNT(B.cpf) / COUNT(DISTINCT E.ID) AS consultas,
+                    COUNT(DISTINCT E.ID) AS exemplares
 
-                    FROM Livro L LEFT JOIN Exemplar E ON E.ISBN = L.ISBN
-                    LEFT JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
-                    LEFT JOIN Busca B ON B.ISBN = L.ISBN
-                        AND B.bib_No = BIB.Bib_No
-                        AND DATE(B.data_hora) BETWEEN DATE %(data_inicio)s
-                                                AND DATE %(data_fim)s
+                FROM Livro L JOIN Exemplar E ON E.ISBN = L.ISBN
+                JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
+                LEFT JOIN Busca B ON B.ISBN = L.ISBN
+                    AND B.bib_No = BIB.Bib_No
+                    {filtro_busca}
 
-                    WHERE BIB.nome = %(bib)s -- filtro de biblioteca
-                AND L.titulo LIKE %(livro)s -- filtro de livro
+                WHERE (%(bib)s IS NULL OR BIB.nome = %(bib)s) -- filtro de biblioteca
+                AND (%(livro)s IS NULL OR L.titulo ILIKE %(livro)s) -- filtro de livro
 
-                    GROUP BY L.ISBN, BIB.Bib_No
-                )
+                GROUP BY L.ISBN, L.titulo, BIB.Bib_No, BIB.nome
+            )
 
-                SELECT EM.titulo AS Livro, EM.nome AS Biblioteca,
-                    EM.emprestimos,
-                    C.consultas,
-                    EM.exemplares, (EM.emprestimos + C.consultas) AS total
-                    (EM.emprestimos + C.consultas)::NUMERIC/ EM.exemplares AS giro
+            SELECT EM.titulo AS Livro, EM.nome AS Biblioteca,
+                EM.emprestimos,
+                C.consultas,
+                EM.exemplares,
+                (EM.emprestimos + C.consultas) AS total,
+                (EM.emprestimos + C.consultas) * 1.0 / EM.exemplares AS giro
 
-                FROM Emprestimos EM JOIN Consultas C ON EM.ISBN = C.ISBN
-                    AND EM.Bib_No = C.Bib_No 
+            FROM Emprestimos EM JOIN Consultas C ON EM.ISBN = C.ISBN
+                AND EM.Bib_No = C.Bib_No
 
-                ORDER BY giro DESC;
-
+            ORDER BY giro DESC;
         """
 
         params = {
-        "bib": biblioteca or None,
-        "livro": f"%{livro}%" if livro else None,
-        "data_inicio": data_ini or None,
-        "data_fim": data_fim_dt,
-    }
+            "bib": biblioteca or None,
+            "livro": f"%{livro}%" if livro else None,
+            "data_inicio": data_ini or None,
+            "data_fim": data_fim_dt,
+        }
 
         return self.db.execute_select_all(query, params)
 
     def get_totalConsultas(self): # Retorna o total de consultas na tabela "busca"
-        query = f"""
+        query = """
             SELECT COUNT(*) AS total_consultas
             FROM Busca;
-
-        """    
+        """
 
         return self.db.execute_select_all(query)
 
@@ -101,7 +103,6 @@ class GiroDatabase:
 
         return self.db.execute_select_all(query, None)
 
-     
     def get_totalExemplares(self): # Retorna o total de exemplares na tabela "Exemplar"
         query = """
             SELECT COUNT(*) AS total_exemplares
@@ -120,32 +121,28 @@ class GiroDatabase:
             data_fim_dt = data_fim
 
         # Condição de data dentro do LEFT JOIN de Emprestimo
-        if data_fim_dt and data_fim_dt >= hoje:
+        if data_ini and data_fim_dt and data_fim_dt >= hoje:
             filtro_data = "AND EM.data_ini BETWEEN %(data_ini)s AND %(data_fim)s"
-        elif data_fim_dt and data_fim_dt < hoje:
+        elif data_ini and data_fim_dt and data_fim_dt < hoje:
             filtro_data = "AND EM.data_ini >= %(data_ini)s AND EM.data_fim <= %(data_fim)s"
         else:
             filtro_data = ""
 
         query = f"""
-            SELECT
-                L.titulo AS Livro,
-                BIB.nome AS Biblioteca,
+            SELECT L.titulo AS Livro, BIB.nome AS Biblioteca,
                 COUNT(EM.cod_emp) AS emprestimos,
                 COUNT(DISTINCT E.ID) AS exemplares,
-                COALESCE(
-                    ROUND(COUNT(EM.cod_emp)::NUMERIC / NULLIF(COUNT(DISTINCT E.ID), 0), 2),
-                    0
-                ) AS giro
-            FROM Livro L
-            JOIN Exemplar E ON E.ISBN = L.ISBN
+                COUNT(EM.cod_emp) * 1.0 / COUNT(DISTINCT E.ID) AS giro
+
+            FROM Livro L JOIN Exemplar E ON E.ISBN = L.ISBN
             JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
-            LEFT JOIN Emprestimo EM
-                ON EM.id_ex = E.ID
-                AND EM.tipo = 'usuario'
+            LEFT JOIN Emprestimo EM ON EM.id_ex = E.ID
+                AND EM.tipo = 'usuario' -- necessario
                 {filtro_data}
-            WHERE (%(biblioteca)s IS NULL OR BIB.nome ILIKE %(biblioteca)s)
-            AND (%(livro)s IS NULL OR L.titulo ILIKE %(livro)s)
+
+            WHERE (%(biblioteca)s IS NULL OR BIB.nome ILIKE %(biblioteca)s) -- filtro de biblioteca
+            AND (%(livro)s IS NULL OR L.titulo ILIKE %(livro)s) -- filtro de livro
+
             GROUP BY L.ISBN, L.titulo, BIB.Bib_No, BIB.nome
             ORDER BY giro DESC, L.titulo;
         """
@@ -156,36 +153,37 @@ class GiroDatabase:
             "data_ini": data_ini or None,
             "data_fim": data_fim_dt,
         }
-        
 
-        return self.db.execute_select_all(query) 
+        return self.db.execute_select_all(query, params)
 
     def get_tabelaConsulta(self, nomeBiblioteca, livro, data_ini, data_fim):
-        query = """
-            SELECT 
-                L.titulo AS Livro, 
-                BIB.nome AS Biblioteca,
-                COUNT(B.cpf) AS consultas,
-                COUNT(DISTINCT E.ID) AS exemplares, 
-                ROUND(COUNT(B.cpf)::NUMERIC / NULLIF(COUNT(DISTINCT E.ID), 0), 2) AS media_consultas
-            FROM Livro L 
-            LEFT JOIN Exemplar E 
-                ON E.ISBN = L.ISBN
-            LEFT JOIN Biblioteca BIB 
-                ON E.bib_No = BIB.Bib_No
-            LEFT JOIN Busca B 
-                ON B.ISBN = L.ISBN
+        # Filtro de data das consultas (entra no LEFT JOIN de Busca)
+        if data_ini and data_fim:
+            filtro_busca = "AND DATE(B.data_hora) BETWEEN %(data_inicio)s AND %(data_fim)s"
+        else:
+            filtro_busca = ""
+
+        query = f"""
+            SELECT L.titulo AS Livro, BIB.nome AS Biblioteca,
+                COUNT(B.cpf) / COUNT(DISTINCT E.ID) AS consultas,
+                COUNT(DISTINCT E.ID) AS exemplares,
+                (COUNT(B.cpf) / COUNT(DISTINCT E.ID)) * 1.0 / COUNT(DISTINCT E.ID) AS media_consultas
+
+            FROM Livro L JOIN Exemplar E ON E.ISBN = L.ISBN
+            JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
+            LEFT JOIN Busca B ON B.ISBN = L.ISBN
                 AND B.bib_No = BIB.Bib_No
-                AND (%(data_inicio)s IS NULL OR DATE(B.data_hora) >= %(data_inicio)s::date)
-                AND (%(data_fim)s IS NULL OR DATE(B.data_hora) <= %(data_fim)s::date)
+                {filtro_busca}
+
             WHERE (%(bib)s IS NULL OR BIB.nome = ANY(%(bib)s)) -- filtro de biblioteca
             AND (%(livro)s IS NULL OR L.titulo LIKE %(livro)s) -- filtro de livro
-            GROUP BY L.ISBN, BIB.Bib_No
-            """
+
+            GROUP BY L.ISBN, L.titulo, BIB.Bib_No, BIB.nome
+        """
 
         params = {
             "bib": (
-                nomeBiblioteca if isinstance(nomeBiblioteca, list) 
+                nomeBiblioteca if isinstance(nomeBiblioteca, list)
                 else [nomeBiblioteca]
             ) if nomeBiblioteca else None,
 
@@ -195,19 +193,19 @@ class GiroDatabase:
         }
         print("PARAMS ENVIADOS:", params)
 
-        return self.db.execute_select_all(query, params) 
+        return self.db.execute_select_all(query, params)
 
     def get_giro(self):
         query = """
-            WITH EMP AS (SELECT COUNT(*) AS total 
-            FROM Emprestimo 
+            WITH EMP AS (SELECT COUNT(*) AS total
+            FROM Emprestimo
             WHERE tipo = 'usuario'),
-                CON AS (SELECT COUNT(*) AS total 
+                CON AS (SELECT COUNT(*) AS total
             FROM Busca),
-                EX AS (SELECT COUNT(*) AS total 
+                EX AS (SELECT COUNT(*) AS total
             FROM Exemplar)
             SELECT (EMP.total + CON.total)::numeric / EX.total AS giro_geral
             FROM EMP, CON, EX;
         """
-        
+
         return self.db.execute_select_all(query)
