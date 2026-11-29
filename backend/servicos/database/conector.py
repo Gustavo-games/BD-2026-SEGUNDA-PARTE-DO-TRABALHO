@@ -21,7 +21,8 @@ class DatabaseManager:
         try:
             self.cursor.execute(statement, params)
             self.conn.commit()
-        except:
+        except Exception as e:
+            print("ERRO SQL:", e)
             self.conn.reset()
             return False
         return True

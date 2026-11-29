@@ -24,4 +24,4 @@ def get_ids_exemplares():
     isbn = request.args.get("isbn", "")
     bibNo = request.args.get("bibNo", type=int)
 
-    return jsonify(ExemplarDatabase().get_IDexemplares(isbn, isbn)), 200
+    return jsonify(ExemplarDatabase().get_IDexemplares(isbn, bibNo)), 200
