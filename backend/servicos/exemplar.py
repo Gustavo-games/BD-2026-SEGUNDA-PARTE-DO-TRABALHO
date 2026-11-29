@@ -6,7 +6,7 @@ class ExemplarDatabase:
         self.db = db_provider
 
 
-    def get_exemplares(self, titulo, biblioteca): # Nº de exemplares disponíveis dado nome do livro e biblioteca
+    def get_exemplares(self, titulo, bibNo): # Nº de exemplares disponíveis dado nome do livro e biblioteca
         query = """
             SELECT COUNT(*) AS disponiveis
             FROM Exemplar e
@@ -15,12 +15,11 @@ class ExemplarDatabase:
             AND (%(bibNo)s IS NULL OR e.bib_no = %(bibNo)s)   
             AND NOT EXISTS (SELECT *
                     FROM Emprestimo m
-                    WHERE m.id_ex = e.ID AND m.data_fim IS NULL
-
+                    WHERE m.id_ex = e.ID AND m.data_fim IS NULL)
         """
 
         params = {
-            "bib" : biblioteca or None,
+            "bibNo" : bibNo or None,
             "titulo" : f"%{titulo}%" if titulo else None
         }
 

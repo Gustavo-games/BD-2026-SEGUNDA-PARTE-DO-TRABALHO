@@ -16,21 +16,29 @@ class DatabaseManager:
         )
         self.cursor = self.conn.cursor(cursor_factory=DictCursor)
 
-    def execute_statement(self, statement: str) -> bool:
+    def execute_statement(self, statement: str, params: dict[str, Any]) -> bool:
         "Usado para Inserções, Deleções, Alter Tables"
         try:
-            self.cursor.execute(statement)
+            self.cursor.execute(statement, params)
             self.conn.commit()
-        except:
-            self.conn.reset()
+        except Exception as e:
+            print("ERRO SQL:", e)
+            self.conn.rollback()
             return False
         return True
 
     def execute_select_all(self, query: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         "Usado para SELECTS no geral"
-        self.cursor.execute(query, params)
-        return [dict(item) for item in self.cursor.fetchall()]
-
+        try:
+            self.cursor.execute(query, params)
+            resultados = [dict(item) for item in self.cursor.fetchall()]
+            self.conn.commit() 
+            return resultados
+        except Exception as e:
+            print("ERRO SQL:", e)
+            self.conn.rollback()
+            return []
+    
     def execute_select_one(self, query: str, params: dict[str, Any] | None = None) -> dict | None:
         "Usado para SELECT com apenas uma linha de resposta"
         self.cursor.execute(query, params)

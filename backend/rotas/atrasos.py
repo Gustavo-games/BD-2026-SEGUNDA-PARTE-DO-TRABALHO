@@ -7,14 +7,36 @@ atrasos_blueprint = Blueprint("atrasos", __name__)
 
 @atrasos_blueprint.route("/atrasos/maioresAtrasos", methods=["GET"])
 def get_atraso():
-    quant = request.args.get("quant", "")
+    limite = request.args.get("limite", "")
     # editora = request.args.get("editora", "")
     # livro = request.args.get("livro", "")
-    return jsonify(AtrasosDatabase().get_maioresAtrasos(int(quant))), 200
+    return jsonify(AtrasosDatabase().get_maioresAtrasos(int(limite))), 200
 
 @atrasos_blueprint.route("/atrasos/atrasos", methods=["GET"])
-def get_atrasoss():
-    return jsonify(AtrasosDatabase().get_atrasos()), 200
+def get_count_atrasos():
+    return jsonify(AtrasosDatabase().get_countAtrasos()), 200
+
+@atrasos_blueprint.route("/atrasos/usuariosPendentes", methods=["GET"])
+def get_count_usuarios_pendentes():
+    return jsonify(AtrasosDatabase().get_usuariosPendentes()), 200
+
+@atrasos_blueprint.route("/atrasos/atrasosPorEmprestimo", methods=["GET"])
+def get_atrasos_por_emprestimo():
+
+    bibNo = request.args.get("bibNo", type=int)
+    limite = request.args.get("limite", type=int)
+
+    return jsonify(AtrasosDatabase().get_atrasosPorEmprestimo(bibNo, limite)), 200
+
+@atrasos_blueprint.route("/atrasos/atrasosPorUsuario", methods=["GET"])
+def get_atrasos_por_usuario():
+
+    bibNo = request.args.get("bibNo", type=int)
+    limite = request.args.get("limite", type=int)
+    cpf = request.args.get("cpf", "")
+
+    return jsonify(AtrasosDatabase().get_atrasosPorUsuario(limite, bibNo, cpf)), 200
+
 
 
 @atrasos_blueprint.route("/atrasos/usuariosMaisAtraso", methods=["GET"])
