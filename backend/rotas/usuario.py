@@ -21,8 +21,9 @@ def get_contar_atrasos():
     return jsonify(UsuarioDatabase().get_countAtrasos(cpf))
 
 @usuario_blueprint.route("/usuario/atrasos", methods=["GET"])
-def get_maiorAtraso():
+def get_atrasos():
 
     cpf = request.args.get("cpf","")
+    bibNo = request.args.get("bibNo", type=int)
     
-    return jsonify(UsuarioDatabase().get_maiorAtraso(cpf))
+    return jsonify(UsuarioDatabase().get_atrasos(cpf, bibNo))

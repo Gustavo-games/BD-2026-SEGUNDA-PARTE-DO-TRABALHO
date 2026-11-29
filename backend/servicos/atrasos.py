@@ -110,5 +110,5 @@ class AtrasosDatabase:
             "limite" : limite or None
         }
 
-        return self.db.execute_select_all(query);
+        return self.db.execute_select_all(query, params);
 

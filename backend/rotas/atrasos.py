@@ -7,10 +7,10 @@ atrasos_blueprint = Blueprint("atrasos", __name__)
 
 @atrasos_blueprint.route("/atrasos/maioresAtrasos", methods=["GET"])
 def get_atraso():
-    limite = request.args.get("limite", "")
-    # editora = request.args.get("editora", "")
-    # livro = request.args.get("livro", "")
-    return jsonify(AtrasosDatabase().get_maioresAtrasos(int(limite))), 200
+    limite = request.args.get("limite", type=int)
+    biblioteca = request.args.get("biblioteca", "")
+    usuario = request.args.get("usuario", "")
+    return jsonify(AtrasosDatabase().get_maioresAtrasos(limite, biblioteca, usuario)), 200
 
 @atrasos_blueprint.route("/atrasos/atrasos", methods=["GET"])
 def get_count_atrasos():
