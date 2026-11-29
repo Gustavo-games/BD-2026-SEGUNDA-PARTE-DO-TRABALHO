@@ -1,3 +1,5 @@
+import { AtrasosView } from "@/features/atrasos/AtrasosView";
+
 export function EmprestimosEmAtrasoPage() {
-  return <>Emprestimos Em Atraso</>;
+  return <AtrasosView />;
 }

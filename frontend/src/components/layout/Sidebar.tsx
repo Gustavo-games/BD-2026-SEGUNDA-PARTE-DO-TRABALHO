@@ -6,23 +6,23 @@ import { useLibraryStore } from "@/stores/library-store";
 import { staffLinks, userLinks } from "./navigation";
 
 export function Sidebar({
-  staff,
+  funcionarios,
   open,
   onClose,
 }: {
-  staff: boolean;
+  funcionarios: boolean;
   open: boolean;
   onClose: () => void;
 }) {
   const loans = useLibraryStore((state) => state.loans);
-  const links = staff ? staffLinks : userLinks;
+  const links = funcionarios ? staffLinks : userLinks;
   return (
     <>
       <aside
         className={`fixed top-[65px] bottom-0 left-0 w-[195px] bg-white border-r border-line z-20 flex flex-col p-3 ${open ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 transition-transform`}
       >
         <div className="sub text-[10px] uppercase px-3 mt-5 mb-4">
-          {staff ? "Circulação" : "Minha biblioteca"}
+          {funcionarios ? "Circulação" : "Minha biblioteca"}
         </div>
         <nav className="space-y-2">
           {links.map(([label, path, Icon]) => (
@@ -38,7 +38,7 @@ export function Sidebar({
               <span>{label}</span>
               {label.includes("Atrasados") && (
                 <span className="ml-auto bg-[#e1ecf7] text-primary rounded px-1.5 py-0.5 text-[10px]">
-                  {staff
+                  {funcionarios
                     ? loans.length
                     : loans.filter((loan) => loan.person === CURRENT_USER)
                         .length}

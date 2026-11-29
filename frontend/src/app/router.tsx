@@ -13,21 +13,21 @@ export function AppRouter() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route
-          path="/funcionario/atrasados"
+          path="/funcionarios/atrasados"
           element={<EmprestimosEmAtrasoPage />}
         />
-        <Route path="/funcionario/giro" element={<GiroPage />} />
+        <Route path="/funcionarios/giro" element={<GiroPage />} />
         <Route
-          path="/funcionario/transferencia"
+          path="/funcionarios/transferencia"
           element={<TransferenciasPage />}
         />
-        <Route path="/funcionario/fila" element={<ListaDeEsperaPage />} />
+        <Route path="/funcionarios/fila" element={<ListaDeEsperaPage />} />
         <Route path="/usuario/atrasados" element={<MeusAtrasosPage />} />
         <Route path="/usuario/busca" element={<BuscaPage />} />
         <Route path="/usuario/recomendacoes" element={<RecomendacoesPage />} />
         <Route
           path="*"
-          element={<Navigate to="/funcionario/atrasados" replace />}
+          element={<Navigate to="/funcionarios/atrasados" replace />}
         />
       </Route>
     </Routes>

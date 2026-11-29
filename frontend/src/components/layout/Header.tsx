@@ -1,11 +1,24 @@
-import { Bell, BookOpen, Building2, ChevronDown, Menu, UserRound } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/Button';
-import { useLibraryStore } from '@/stores/library-store';
+import {
+  Bell,
+  BookOpen,
+  Building2,
+  ChevronDown,
+  Menu,
+  UserRound,
+} from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/Button";
+import { useLibraryStore } from "@/stores/library-store";
 
-export function Header({ staff, onMenu }: { staff: boolean; onMenu: () => void }) {
+export function Header({
+  funcionarios,
+  onMenu,
+}: {
+  funcionarios: boolean;
+  onMenu: () => void;
+}) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(false);
   const [notice, setNotice] = useState(false);
@@ -25,19 +38,21 @@ export function Header({ staff, onMenu }: { staff: boolean; onMenu: () => void }
           <div className="text-[7px] tracking-wide mt-1">SISTEMA DE GESTÃO</div>
         </div>
       </div>
-      <span className="hidden lg:block border-l border-line pl-6 text-xs">Rede de Bibliotecas</span>
+      <span className="hidden lg:block border-l border-line pl-6 text-xs">
+        Rede de Bibliotecas
+      </span>
       <div className="ml-auto flex gap-2 md:gap-5 items-center">
         <div className="flex bg-[#eef2f5] p-1 rounded-md">
           <button
-            className={`flex gap-2 items-center px-3 py-2 rounded text-xs ${staff ? 'bg-white shadow-sm text-primary font-semibold' : 'text-muted'}`}
-            onClick={() => navigate('/staff/atrasados')}
+            className={`flex gap-2 items-center px-3 py-2 rounded text-xs ${funcionarios ? "bg-white shadow-sm text-primary font-semibold" : "text-muted"}`}
+            onClick={() => navigate("/funcionarios/atrasados")}
           >
             <Building2 size={15} />
             <span className="hidden sm:block">Visão Staff</span>
           </button>
           <button
-            className={`flex gap-2 items-center px-3 py-2 rounded text-xs ${!staff ? 'bg-white shadow-sm text-primary font-semibold' : 'text-muted'}`}
-            onClick={() => navigate('/usuario/atrasados')}
+            className={`flex gap-2 items-center px-3 py-2 rounded text-xs ${!funcionarios ? "bg-white shadow-sm text-primary font-semibold" : "text-muted"}`}
+            onClick={() => navigate("/usuario/atrasados")}
           >
             <UserRound size={15} />
             <span className="hidden sm:block">Visão Usuário</span>
@@ -60,7 +75,7 @@ export function Header({ staff, onMenu }: { staff: boolean; onMenu: () => void }
               <p className="sub mt-2">
                 {alerts.length
                   ? `${alerts.length} avisos de disponibilidade registrados localmente.`
-                  : 'Nenhuma notificação nova.'}
+                  : "Nenhuma notificação nova."}
               </p>
             </div>
           )}
@@ -74,8 +89,12 @@ export function Header({ staff, onMenu }: { staff: boolean; onMenu: () => void }
             }}
           >
             <div className="text-left hidden sm:block">
-              <b className="text-xs">{staff ? 'Marina Costa' : 'Sofia Almeida'}</b>
-              <p className="sub">{staff ? 'Bibliotecária' : 'Estudante'}</p>
+              <b className="text-xs">
+                {funcionarios ? "Marina Costa" : "Sofia Almeida"}
+              </b>
+              <p className="sub">
+                {funcionarios ? "Bibliotecária" : "Estudante"}
+              </p>
             </div>
             <ChevronDown size={14} />
           </button>
@@ -85,9 +104,9 @@ export function Header({ staff, onMenu }: { staff: boolean; onMenu: () => void }
                 variant="outline"
                 className="w-full"
                 onClick={() => {
-                  if (confirm('Restaurar todos os dados de demonstração?')) {
+                  if (confirm("Restaurar todos os dados de demonstração?")) {
                     reset();
-                    toast.success('Dados restaurados');
+                    toast.success("Dados restaurados");
                     setProfile(false);
                   }
                 }}
