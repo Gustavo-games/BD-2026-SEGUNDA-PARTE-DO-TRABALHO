@@ -1,31 +1,47 @@
+from datetime import date
+import datetime
+
 from servicos.database.conector import DatabaseManager
 
 class GiroDatabase:
     def __init__(self, db_provider=DatabaseManager()) -> None:
         self.db = db_provider
 
-    def get_consultaEemprestimo(self, biblioteca, livro, data_ini, data_fim):
-        query = """
-                WITH EM AS (
-                    SELECT L.ISBN, L.titulo, BIB.Bib_No, BIB.nome,
-                        COUNT(EM.cod_emp) AS emprestimos,
-                        COUNT(DISTINCT E.ID) AS exemplares
+    def get_consultaEemprestimo(self, biblioteca, livro, data_ini, data_fim): # TABELA CONSULTA+EMPRESTIMO
+        hoje = date.today()
 
-                    FROM Livro L LEFT JOIN Exemplar E ON E.ISBN = L.ISBN
-                    LEFT JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
-                    LEFT JOIN Emprestimo EM ON EM.id_ex = E.ID
-                ‘(if data_fim >= CurrentDate)
-                        AND EM.data_ini BETWEEN DATE %(data_inicio)s AND DATE  %(data_fim)s ‘
-                ‘if (data_fim<CurrentDate)
-                    AND EM.data_ini >= DATE %(data_inicio)s
-                    AND EM.data_fim <= DATE %(data_fim)s
-                ‘
-                    WHERE EM.tipo = ‘usuario’(necessario) 
-                AND BIB.nome = %(bib)s -- filtro de biblioteca 
-                AND L.titulo LIKE %(livro)s -- filtro de livro
+        if isinstance(data_fim, str) and data_fim:
+            data_fim_dt = datetime.strptime(data_fim, "%Y-%m-%d").date()
+        else:
+            data_fim_dt = data_fim
 
-                    GROUP BY L.ISBN, BIB.Bib_No
-                ),
+        if data_fim_dt and data_fim_dt >= hoje:
+            filtro_data = "AND EM.data_ini BETWEEN %(data_inicio)s AND %(data_fim)s"
+        elif data_fim_dt and data_fim_dt < hoje:
+            filtro_data = "AND EM.data_ini >= %(data_inicio)s AND EM.data_fim <= %(data_fim)s"
+        else:
+            filtro_data = ""
+
+        query = f"""
+            WITH resumo_emprestimos AS (
+                SELECT
+                    L.ISBN,
+                    L.titulo,
+                    BIB.Bib_No,
+                    BIB.nome,
+                    COUNT(EM.cod_emp) AS emprestimos,
+                    COUNT(DISTINCT E.ID) AS exemplares
+                FROM Livro L
+                LEFT JOIN Exemplar E ON E.ISBN = L.ISBN
+                LEFT JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
+                LEFT JOIN Emprestimo EM
+                    ON EM.id_ex = E.ID
+                    AND EM.tipo = 'usuario'
+                    {filtro_data}
+                WHERE (%(bib)s IS NULL OR BIB.nome = %(bib)s)
+                AND (%(livro)s IS NULL OR L.titulo ILIKE %(livro)s)
+                GROUP BY L.ISBN, L.titulo, BIB.Bib_No, BIB.nome
+            ),
 
                 Consultas AS (
                     SELECT L.ISBN, L.titulo, BIB.Bib_No, BIB.nome,
@@ -59,11 +75,11 @@ class GiroDatabase:
         """
 
         params = {
-            "bib": biblioteca,
-            "livro": f"%{livro}%" if livro else None,
-            "data_inicio": data_ini,
-            "data_fim": data_fim
-        }
+        "bib": biblioteca or None,
+        "livro": f"%{livro}%" if livro else None,
+        "data_inicio": data_ini or None,
+        "data_fim": data_fim_dt,
+    }
 
         return self.db.execute_select_all(query, params)
 
@@ -94,26 +110,52 @@ class GiroDatabase:
 
         return self.db.execute_select_all(query)
 
-    def get_tabelaEmprestimo(self, nomeBiblioteca, livro, ):
-        query = """
-            SELECT L.titulo AS Livro, BIB.nome AS Biblioteca,
+    def get_tabelaEmprestimo(self, nomeBiblioteca, livro, data_ini, data_fim):
+        hoje = date.today()
+
+        # Converte data_fim para date caso venha como string "YYYY-MM-DD"
+        if isinstance(data_fim, str) and data_fim:
+            data_fim_dt = datetime.strptime(data_fim, "%Y-%m-%d").date()
+        else:
+            data_fim_dt = data_fim
+
+        # Condição de data dentro do LEFT JOIN de Emprestimo
+        if data_fim_dt and data_fim_dt >= hoje:
+            filtro_data = "AND EM.data_ini BETWEEN %(data_ini)s AND %(data_fim)s"
+        elif data_fim_dt and data_fim_dt < hoje:
+            filtro_data = "AND EM.data_ini >= %(data_ini)s AND EM.data_fim <= %(data_fim)s"
+        else:
+            filtro_data = ""
+
+        query = f"""
+            SELECT
+                L.titulo AS Livro,
+                BIB.nome AS Biblioteca,
                 COUNT(EM.cod_emp) AS emprestimos,
-                COUNT(DISTINCT E.ID) AS exemplares, COUNT(EM.cod_emp)::NUMERIC/COUNT(DISTINCT E.ID) AS giro
+                COUNT(DISTINCT E.ID) AS exemplares,
+                COALESCE(
+                    ROUND(COUNT(EM.cod_emp)::NUMERIC / NULLIF(COUNT(DISTINCT E.ID), 0), 2),
+                    0
+                ) AS giro
+            FROM Livro L
+            JOIN Exemplar E ON E.ISBN = L.ISBN
+            JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
+            LEFT JOIN Emprestimo EM
+                ON EM.id_ex = E.ID
+                AND EM.tipo = 'usuario'
+                {filtro_data}
+            WHERE (%(biblioteca)s IS NULL OR BIB.nome ILIKE %(biblioteca)s)
+            AND (%(livro)s IS NULL OR L.titulo ILIKE %(livro)s)
+            GROUP BY L.ISBN, L.titulo, BIB.Bib_No, BIB.nome
+            ORDER BY giro DESC, L.titulo;
+        """
 
-            FROM Livro L LEFT JOIN Exemplar E ON E.ISBN = L.ISBN
-            LEFT JOIN Biblioteca BIB ON E.bib_No = BIB.Bib_No
-            LEFT JOIN Emprestimo EM ON EM.id_ex = E.ID
-        ‘(if data_fim >= CurrentDate)
-                AND EM.data_ini BETWEEN DATE %(data_ini)sAND DATE %(expec_)s ‘
-        ‘if (data_fim<CurrentDate)
-            AND EM.data_ini >= DATE %(data_ini)s
-        AND EM.data_fim <= DATE '%(data_fim)s'
-        ‘
-            WHERE EM.tipo = ‘usuario’(necessario) 
-        AND BIB.nome IN ('nome da biblioteca') -- filtro de biblioteca 
-        AND L.titulo LIKE ‘%nome do livro%’ -- filtro de livro
-
-        GROUP BY L.ISBN, BIB.Bib_No"""
+        params = {
+            "biblioteca": f"%{nomeBiblioteca}%" if nomeBiblioteca else None,
+            "livro": f"%{livro}%" if livro else None,
+            "data_ini": data_ini or None,
+            "data_fim": data_fim_dt,
+        }
         
 
         return self.db.execute_select_all(query) 
