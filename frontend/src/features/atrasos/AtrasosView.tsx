@@ -1,6 +1,7 @@
-import { BookOpen, Building2, Search, Undo2, Users, Info } from "lucide-react";
-import { useMemo, useState } from "react";
-import { toast } from "sonner";
+import { BookOpen, Building2, Info, Search, Undo2, Users } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { toLibrary, toOverdueLoan } from "@/api/adapters";
+import { libraryApi } from "@/api/library-api";
 import { BookCover } from "@/components/shared/BookCover";
 import { BookName } from "@/components/shared/BookName";
 import { EmptyTable } from "@/components/shared/EmptyTable";
@@ -14,38 +15,72 @@ import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { Table } from "@/components/ui/Table";
+import { useApi } from "@/hooks/use-api";
 import { ALL_LIBRARIES, CURRENT_USER } from "@/lib/constants";
-import { dateLabel } from "@/lib/formatters";
-import { useLibraryStore } from "@/stores/library-store";
+import type { OverdueLoan } from "@/types/library";
+
+const CURRENT_USER_CPF = import.meta.env.VITE_CURRENT_USER_CPF || "";
 
 export function AtrasosView({ personal = false }: { personal?: boolean }) {
-  const loans = useLibraryStore((state) => state.loans);
-  const returnLoan = useLibraryStore((state) => state.returnLoan);
   const [library, setLibrary] = useState(ALL_LIBRARIES);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState({ library: ALL_LIBRARIES, query: "" });
   const [size, setSize] = useState("10");
   const [page, setPage] = useState(0);
   const [group, setGroup] = useState(false);
-  const base = loans.filter(
-    (loan) => !personal || loan.person === CURRENT_USER,
+
+  const loadLibraries = useCallback(
+    async () => (await libraryApi.getLibraries()).map(toLibrary),
+    [],
   );
-  const activeFilter = personal ? { library, query: "" } : filter;
+  const {
+    data: libraries = [],
+    loading: librariesLoading,
+    error: librariesError,
+  } = useApi(loadLibraries);
+  const activeLibrary = personal ? library : filter.library;
+  const libraryId = libraries.find(
+    (item) => item.name === activeLibrary,
+  )?.id;
+  const loadLoans = useCallback(async (): Promise<OverdueLoan[]> => {
+    if (personal) {
+      const rows = await libraryApi.getUserOverdues(
+        CURRENT_USER_CPF,
+        libraryId,
+      );
+      return rows.map((item, index) => ({
+        copyId: `usuario-${index}-${item.livro}`,
+        title: item.livro,
+        person: CURRENT_USER,
+        library: item.biblioteca,
+        expectedReturn: item.data_prevista,
+        overdueDays: Number(item.dias_atraso),
+      }));
+    }
+    return (await libraryApi.getOverdueLoans(libraryId, 500)).map(
+      toOverdueLoan,
+    );
+  }, [libraryId, personal]);
+  const {
+    data: loans = [],
+    loading: loansLoading,
+    error: loansError,
+  } = useApi(loadLoans);
   const rows = useMemo(
     () =>
-      base
-        .filter(
-          (loan) =>
-            (activeFilter.library === ALL_LIBRARIES ||
-              loan.library === activeFilter.library) &&
-            loan.person
-              .toLowerCase()
-              .includes(activeFilter.query.toLowerCase()),
+      loans
+        .filter((loan) =>
+          personal
+            ? true
+            : loan.person.toLowerCase().includes(filter.query.toLowerCase()),
         )
-        .sort((a, b) => b.days - a.days),
-    [base, activeFilter.library, activeFilter.query],
+        .sort((a, b) => b.overdueDays - a.overdueDays),
+    [filter.query, loans, personal],
   );
   const names = [...new Set(rows.map((loan) => loan.person))];
+  const loading = librariesLoading || loansLoading;
+  const error = librariesError ?? loansError;
+
   return (
     <>
       <PageHeader
@@ -53,7 +88,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
         description={
           personal
             ? "Confira seus empréstimos pendentes e organize suas próximas devoluções."
-            : "Acompanhe os empréstimos em atraso e registre as devoluções."
+            : "Acompanhe os empréstimos em atraso."
         }
         breadcrumb={
           personal ? "Minha conta / Meus atrasados" : "Circulação / Atrasados"
@@ -62,7 +97,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
       <StatsGrid>
         <StatCard
           label={personal ? "Livros em atraso" : "Empréstimos em atraso"}
-          value={String(base.length).padStart(2, "0")}
+          value={String(rows.length).padStart(2, "0")}
           description="Exemplares aguardando devolução"
           icon={<BookOpen size={18} />}
         />
@@ -70,8 +105,8 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
           label={personal ? "Maior atraso" : "Usuários com pendências"}
           value={
             personal
-              ? `${Math.max(0, ...base.map((loan) => loan.days))} dias`
-              : new Set(base.map((loan) => loan.person)).size
+              ? `${Math.max(0, ...rows.map((loan) => loan.overdueDays))} dias`
+              : new Set(rows.map((loan) => loan.person)).size
           }
           description={
             personal
@@ -83,7 +118,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
         <StatCard
           label={personal ? "Bibliotecas" : "Bibliotecas envolvidas"}
           value={String(
-            new Set(base.map((loan) => loan.library)).size,
+            new Set(rows.map((loan) => loan.library)).size,
           ).padStart(2, "0")}
           description="Em toda a rede de bibliotecas"
           icon={<Building2 size={18} />}
@@ -94,6 +129,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
           <div className="flex-1 min-w-48">
             <FormField label="Biblioteca">
               <LibrarySelect
+                libraries={libraries}
                 value={library}
                 onChange={(value) => {
                   setLibrary(value);
@@ -106,14 +142,14 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
             <div className="flex-1 text-right sub">
               Exibindo apenas seus empréstimos
               <br />
-              {CURRENT_USER} · Matr. 202400582
+              {CURRENT_USER}
             </div>
           ) : (
             <>
               <div className="flex-1 min-w-48">
                 <FormField label="Usuário">
                   <input
-                    placeholder="Busque por nome ou matrícula"
+                    placeholder="Busque por nome"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                   />
@@ -155,10 +191,15 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
           )}
         </div>
       </Panel>
+      {error && (
+        <Panel className="p-4 mb-4 text-red-600">
+          Não foi possível carregar os atrasos: {error.message}
+        </Panel>
+      )}
       <Panel>
         <SectionTitle
           title={personal ? "Seus livros em atraso" : "Empréstimos em atraso"}
-          extra={`${rows.length} empréstimos`}
+          extra={loading ? "Carregando..." : `${rows.length} empréstimos`}
         />
         {!personal && (
           <div className="px-4 pb-3 flex">
@@ -181,46 +222,31 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
         <Table
           headers={
             personal
-              ? [
-                  "Capa e Título",
-                  "Biblioteca",
-                  "Data Prevista",
-                  "Dias em Atraso",
-                ]
+              ? ["Capa e Título", "Biblioteca", "Data Prevista", "Dias em Atraso"]
               : group
                 ? ["Usuário", "Empréstimos", "Maior atraso"]
-                : [
-                    "Livro",
-                    "Código do Exemplar",
-                    "Usuário",
-                    "Biblioteca",
-                    "Data Prevista",
-                    "Dias em Atraso",
-                    "Ação",
-                  ]
+                : ["Livro", "Código do Exemplar", "Usuário", "Biblioteca", "Data Prevista", "Dias em Atraso", "Ação"]
           }
         >
-          {rows.length === 0 ? (
+          {!loading && rows.length === 0 ? (
             <EmptyTable />
           ) : group && !personal ? (
             names
               .slice(page * Number(size), (page + 1) * Number(size))
-              .map((name) => (
-                <tr key={name}>
-                  <td>{name}</td>
-                  <td>{rows.filter((loan) => loan.person === name).length}</td>
-                  <td>
-                    <Badge tone="red">
-                      {Math.max(
-                        ...rows
-                          .filter((loan) => loan.person === name)
-                          .map((loan) => loan.days),
-                      )}{" "}
-                      dias
-                    </Badge>
-                  </td>
-                </tr>
-              ))
+              .map((name) => {
+                const userLoans = rows.filter((loan) => loan.person === name);
+                return (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    <td>{userLoans.length}</td>
+                    <td>
+                      <Badge tone="red">
+                        {Math.max(...userLoans.map((loan) => loan.overdueDays))} dias
+                      </Badge>
+                    </td>
+                  </tr>
+                );
+              })
           ) : (
             rows
               .slice(
@@ -228,46 +254,31 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
                 personal ? rows.length : (page + 1) * Number(size),
               )
               .map((loan) => (
-                <tr key={loan.id}>
+                <tr key={loan.copyId}>
                   <td>
                     {personal ? (
                       <div className="flex gap-3 items-center">
                         <div className="w-12 shrink-0 [&>div]:!w-12">
-                          <BookCover id={loan.book} />
+                          <BookCover title={loan.title} />
                         </div>
-                        <BookName id={loan.book} />
+                        <BookName title={loan.title} />
                       </div>
                     ) : (
-                      <BookName id={loan.book} />
+                      <BookName title={loan.title} />
                     )}
                   </td>
                   {!personal && (
                     <>
-                      <td>
-                        <Badge tone="gray">{loan.code}</Badge>
-                      </td>
+                      <td><Badge tone="gray">{loan.copyId}</Badge></td>
                       <td>{loan.person}</td>
                     </>
                   )}
                   <td>{loan.library}</td>
-                  <td>{dateLabel(loan.days)}</td>
-                  <td>
-                    <Badge tone="red">
-                      {String(loan.days).padStart(2, "0")} dias
-                    </Badge>
-                  </td>
+                  <td>{new Date(loan.expectedReturn).toLocaleDateString("pt-BR")}</td>
+                  <td><Badge tone="red">{loan.overdueDays} dias</Badge></td>
                   {!personal && (
                     <td>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          if (confirm("Confirmar devolução deste exemplar?")) {
-                            returnLoan(loan.id);
-                            setPage(0);
-                            toast.success("Devolução registrada");
-                          }
-                        }}
-                      >
+                      <Button variant="outline" disabled title="Endpoint de devolução indisponível">
                         <Undo2 size={13} />
                         Registrar Devolução
                       </Button>
@@ -290,8 +301,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
           <div>
             <b>Como regularizar seus empréstimos</b>
             <p className="sub mt-1">
-              Devolva cada exemplar no balcão da biblioteca indicada. A equipe
-              registrará a devolução para você.
+              Devolva cada exemplar no balcão da biblioteca indicada.
             </p>
           </div>
         </div>

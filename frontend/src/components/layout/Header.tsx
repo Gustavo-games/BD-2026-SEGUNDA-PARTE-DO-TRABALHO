@@ -8,9 +8,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/Button";
-import { useLibraryStore } from "@/stores/library-store";
 
 export function Header({
   funcionarios,
@@ -22,8 +19,6 @@ export function Header({
   const navigate = useNavigate();
   const [profile, setProfile] = useState(false);
   const [notice, setNotice] = useState(false);
-  const alerts = useLibraryStore((state) => state.alerts);
-  const reset = useLibraryStore((state) => state.reset);
   return (
     <header className="h-[65px] bg-white border-b border-line flex items-center fixed top-0 inset-x-0 z-30 px-5 gap-5">
       <button className="md:hidden" aria-label="Menu" onClick={onMenu}>
@@ -72,11 +67,7 @@ export function Header({
           {notice && (
             <div className="absolute right-0 top-10 w-64 panel p-4 shadow-lg">
               <b>Notificações</b>
-              <p className="sub mt-2">
-                {alerts.length
-                  ? `${alerts.length} avisos de disponibilidade registrados localmente.`
-                  : "Nenhuma notificação nova."}
-              </p>
+              <p className="sub mt-2">Nenhuma notificação nova.</p>
             </div>
           )}
         </div>
@@ -100,19 +91,7 @@ export function Header({
           </button>
           {profile && (
             <div className="absolute right-0 top-10 w-48 panel p-3 shadow-lg">
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  if (confirm("Restaurar todos os dados de demonstração?")) {
-                    reset();
-                    toast.success("Dados restaurados");
-                    setProfile(false);
-                  }
-                }}
-              >
-                Restaurar dados
-              </Button>
+              <p className="sub">Dados sincronizados com o servidor.</p>
             </div>
           )}
         </div>

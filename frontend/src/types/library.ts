@@ -1,38 +1,58 @@
+export interface Library {
+  id: number;
+  name: string;
+}
+
 export interface Book {
-  id: number;
+  isbn: string;
   title: string;
-  author: string;
-  consults: number;
-  loans: number;
-  total: number;
-  color: string;
+  category?: string;
+  publisher?: string;
 }
-export interface Loan {
-  id: number;
-  book: number;
+
+export interface OverdueLoan {
+  copyId: string;
+  title: string;
   person: string;
   library: string;
-  days: number;
-  code: string;
+  expectedReturn: string;
+  overdueDays: number;
 }
-export interface Copy {
-  id: string;
-  book: number;
-  library: string;
-  free: boolean;
-}
-export interface Wait {
-  id: number;
-  book: number;
+
+export interface QueueEntry {
+  title: string;
   person: string;
-  library: string;
-  date: string;
+  enteredAt: string;
 }
+
+export interface QueueRanking {
+  title: string;
+  count: number;
+}
+
 export interface Transfer {
-  id: number;
-  book: number;
-  code: string;
-  from: string;
-  to: string;
-  date: string;
+  title: string;
+  copyId: string;
+  origin: string;
+  destination: string;
+  createdAt: string;
+}
+
+export interface Recommendation {
+  isbn: string;
+  title: string;
+  sameCategory?: number;
+  commonAuthors?: number;
+  commonKeywords?: number;
+  availableCopies?: number;
+}
+
+export interface GiroRow {
+  title: string;
+  library: string;
+  consultations: number;
+  loans: number;
+  copies: number;
+  total: number;
+  turnover: number;
 }

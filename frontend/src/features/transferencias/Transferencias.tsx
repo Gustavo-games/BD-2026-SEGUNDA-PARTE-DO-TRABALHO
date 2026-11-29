@@ -1,6 +1,8 @@
 import { ArrowLeftRight, Building2, Info } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { toBook, toLibrary, toTransfer } from "@/api/adapters";
+import { libraryApi } from "@/api/library-api";
 import { BookName } from "@/components/shared/BookName";
 import { EmptyTable } from "@/components/shared/EmptyTable";
 import { FormField } from "@/components/shared/FormField";
@@ -11,25 +13,76 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { Table } from "@/components/ui/Table";
-import { books, libraries } from "@/mocks/library";
-import { useLibraryStore } from "@/stores/library-store";
+import { useApi } from "@/hooks/use-api";
 
 export function Transferencias() {
-  const copies = useLibraryStore((state) => state.copies);
-  const transfers = useLibraryStore((state) => state.transfers);
-  const transfer = useLibraryStore((state) => state.transfer);
-  const [from, setFrom] = useState("Central");
-  const [to, setTo] = useState("Campus Norte");
-  const [book, setBook] = useState("O Cortiço");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [book, setBook] = useState("");
   const [code, setCode] = useState("");
-  const [search, setSearch] = useState("Dom Casmurro");
-  const selected = books.find((item) => item.title === book)!;
-  const available = copies.filter(
-    (copy) => copy.book === selected.id && copy.library === from && copy.free,
+  const [search, setSearch] = useState("");
+
+  const loadLibraries = useCallback(
+    async () => (await libraryApi.getLibraries()).map(toLibrary),
+    [],
   );
-  const current =
-    available.find((copy) => copy.id === code)?.id || available[0]?.id || "";
-  const lookup = books.find((item) => item.title === search)!;
+  const loadBooks = useCallback(
+    async () => (await libraryApi.getBooks()).map(toBook),
+    [],
+  );
+  const { data: libraries = [], error: librariesError } = useApi(loadLibraries);
+  const { data: books = [], error: booksError } = useApi(loadBooks);
+
+  const selectedFrom = from || libraries[0]?.name || "";
+  const selectedTo = to || libraries[1]?.name || libraries[0]?.name || "";
+  const selectedTitle = book || books[0]?.title || "";
+  const lookupTitle = search || books[0]?.title || "";
+  const fromLibrary = libraries.find((item) => item.name === selectedFrom);
+  const destinationLibrary = libraries.find(
+    (item) => item.name === selectedTo,
+  );
+  const selectedBook = books.find((item) => item.title === selectedTitle);
+  const lookupBook = books.find((item) => item.title === lookupTitle);
+  const loadCopyIds = useCallback(
+    async () =>
+      selectedBook && fromLibrary
+        ? libraryApi.getCopyIds(selectedBook.isbn, fromLibrary.id)
+        : [],
+    [fromLibrary, selectedBook],
+  );
+  const loadTransfers = useCallback(
+    async () =>
+      (
+        await libraryApi.getTransfers(fromLibrary?.id)
+      ).map(toTransfer),
+    [fromLibrary?.id],
+  );
+  const loadAvailability = useCallback(
+    async () =>
+      lookupBook ? libraryApi.getActiveCopies(lookupBook.title) : [],
+    [lookupBook],
+  );
+  const {
+    data: copyIds = [],
+    reload: reloadCopyIds,
+  } = useApi(loadCopyIds);
+  const {
+    data: transfers = [],
+    loading: transfersLoading,
+    error: transfersError,
+    reload: reloadTransfers,
+  } = useApi(loadTransfers);
+  const {
+    data: availability = [],
+    loading: availabilityLoading,
+    error: availabilityError,
+  } = useApi(loadAvailability);
+  const current = copyIds.some((item) => item.id_exemplar === code)
+    ? code
+    : copyIds[0]?.id_exemplar ?? "";
+  const error =
+    librariesError ?? booksError ?? transfersError ?? availabilityError;
+
   return (
     <>
       <PageHeader
@@ -37,6 +90,11 @@ export function Transferencias() {
         description="Movimente exemplares entre bibliotecas e acompanhe o histórico."
         breadcrumb="Circulação / Transferência"
       />
+      {error && (
+        <Panel className="p-4 mb-4 text-red-600">
+          Não foi possível carregar transferências: {error.message}
+        </Panel>
+      )}
       <Panel className="p-4 mb-5">
         <h2 className="font-semibold">Nova transferência</h2>
         <p className="sub mt-1 mb-4">
@@ -44,19 +102,29 @@ export function Transferencias() {
         </p>
         <div className="grid sm:grid-cols-2 gap-4">
           <FormField label="Biblioteca de Origem">
-            <LibrarySelect value={from} onChange={setFrom} includeAll={false} />
+            <LibrarySelect
+              libraries={libraries}
+              value={selectedFrom}
+              onChange={setFrom}
+              includeAll={false}
+            />
           </FormField>
           <FormField label="Biblioteca de Destino">
-            <LibrarySelect value={to} onChange={setTo} includeAll={false} />
+            <LibrarySelect
+              libraries={libraries}
+              value={selectedTo}
+              onChange={setTo}
+              includeAll={false}
+            />
           </FormField>
           <FormField label="Livro">
             <Select
-              value={book}
+              value={selectedTitle}
               onChange={setBook}
               options={books.map((item) => item.title)}
             />
             <span className="sub">
-              {available.length} exemplares disponíveis na biblioteca de origem
+              {copyIds.length} exemplares encontrados na biblioteca de origem
             </span>
           </FormField>
           <FormField label="Exemplar Específico">
@@ -64,8 +132,8 @@ export function Transferencias() {
               value={current}
               onChange={setCode}
               options={
-                available.length
-                  ? available.map((copy) => copy.id)
+                copyIds.length
+                  ? copyIds.map((item) => item.id_exemplar)
                   : ["Nenhum disponível"]
               }
             />
@@ -74,14 +142,34 @@ export function Transferencias() {
         <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
           <div className="flex gap-2 bg-slate-100 p-3 rounded text-primary text-xs">
             <Info size={15} />
-            Ao confirmar, a biblioteca vinculada ao exemplar será atualizada
-            para {to}.
+            A transferência será registrada no servidor para {selectedTo}.
           </div>
           <Button
-            disabled={!current || from === to}
-            onClick={() => {
-              transfer(current, to);
-              toast.success("Transferência concluída");
+            disabled={
+              !current ||
+              !fromLibrary ||
+              !destinationLibrary ||
+              selectedFrom === selectedTo
+            }
+            onClick={async () => {
+              if (!current || !fromLibrary || !destinationLibrary) return;
+              const expected = new Date();
+              expected.setDate(expected.getDate() + 7);
+              try {
+                await libraryApi.createTransfer({
+                  loanCode: `TR-${Date.now()}`,
+                  copyId: current,
+                  originId: fromLibrary.id,
+                  destinationId: destinationLibrary.id,
+                  expectedEnd: expected.toISOString().slice(0, 10),
+                });
+                setCode("");
+                reloadCopyIds();
+                reloadTransfers();
+                toast.success("Transferência registrada");
+              } catch {
+                toast.error("Não foi possível registrar a transferência");
+              }
             }}
           >
             <ArrowLeftRight size={15} />
@@ -95,34 +183,17 @@ export function Transferencias() {
             title="Histórico recente de transferências"
             description="Últimas movimentações na rede"
           />
-          <Table
-            headers={[
-              "Livro",
-              "Tombo",
-              "Origem → Destino",
-              "Data/Hora",
-              "Status",
-            ]}
-          >
-            {transfers.length ? (
-              transfers.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <BookName id={item.book} />
-                  </td>
-                  <td>{item.code}</td>
-                  <td>
-                    {item.from} → {item.to}
-                  </td>
-                  <td>{new Date(item.date).toLocaleString("pt-BR")}</td>
-                  <td>
-                    <Badge tone="green">Concluída</Badge>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <EmptyTable />
-            )}
+          <Table headers={["Livro", "Tombo", "Origem → Destino", "Data/Hora", "Status"]}>
+            {transfers.map((item, index) => (
+              <tr key={`${item.copyId}-${item.createdAt}-${index}`}>
+                <td><BookName title={item.title} /></td>
+                <td>{item.copyId}</td>
+                <td>{item.origin} → {item.destination}</td>
+                <td>{new Date(item.createdAt).toLocaleString("pt-BR")}</td>
+                <td><Badge tone="green">Concluída</Badge></td>
+              </tr>
+            ))}
+            {!transfersLoading && !transfers.length && <EmptyTable />}
           </Table>
         </Panel>
         <Panel>
@@ -132,7 +203,7 @@ export function Transferencias() {
           />
           <div className="px-4 pb-4">
             <Select
-              value={search}
+              value={lookupTitle}
               onChange={setSearch}
               options={books.map((item) => item.title)}
             />
@@ -140,37 +211,32 @@ export function Transferencias() {
           <div className="px-4 pb-3 flex justify-between">
             <b className="text-xs">Disponibilidade por biblioteca</b>
             <Badge>
-              {
-                copies.filter((copy) => copy.book === lookup.id && copy.free)
-                  .length
-              }{" "}
-              disponíveis
+              {availability.reduce(
+                (sum, item) => sum + Number(item.exemplares_ativos),
+                0,
+              )} disponíveis
             </Badge>
           </div>
           <Table headers={["Biblioteca", "Exemplares disponíveis"]}>
-            {libraries.map((library) => {
-              const count = copies.filter(
-                (copy) =>
-                  copy.book === lookup.id &&
-                  copy.library === library &&
-                  copy.free,
-              ).length;
-              return (
-                <tr key={library}>
-                  <td>
-                    <Building2 size={14} className="inline mr-2" />
-                    {library}
-                  </td>
-                  <td>
-                    <Badge tone={count ? "green" : "gray"}>
-                      {count} exemplares
-                    </Badge>
-                  </td>
-                </tr>
-              );
-            })}
+            {availability.map((item) => (
+              <tr key={item.biblioteca}>
+                <td>
+                  <Building2 size={14} className="inline mr-2" />
+                  {item.biblioteca}
+                </td>
+                <td>
+                  <Badge tone={Number(item.exemplares_ativos) ? "green" : "gray"}>
+                    {item.exemplares_ativos} exemplares
+                  </Badge>
+                </td>
+              </tr>
+            ))}
           </Table>
-          <div className="p-4 sub">3 bibliotecas consultadas</div>
+          <div className="p-4 sub">
+            {availabilityLoading
+              ? "Consultando bibliotecas..."
+              : `${availability.length} bibliotecas consultadas`}
+          </div>
         </Panel>
       </div>
     </>

@@ -1,8 +1,6 @@
 import { HelpCircle } from "lucide-react";
 import { NavLink } from "react-router";
 import { toast } from "sonner";
-import { CURRENT_USER } from "@/lib/constants";
-import { useLibraryStore } from "@/stores/library-store";
 import { staffLinks, userLinks } from "./navigation";
 
 export function Sidebar({
@@ -14,7 +12,6 @@ export function Sidebar({
   open: boolean;
   onClose: () => void;
 }) {
-  const loans = useLibraryStore((state) => state.loans);
   const links = funcionarios ? staffLinks : userLinks;
   return (
     <>
@@ -36,14 +33,6 @@ export function Sidebar({
             >
               <Icon size={17} />
               <span>{label}</span>
-              {label.includes("Atrasados") && (
-                <span className="ml-auto bg-[#e1ecf7] text-primary rounded px-1.5 py-0.5 text-[10px]">
-                  {funcionarios
-                    ? loans.length
-                    : loans.filter((loan) => loan.person === CURRENT_USER)
-                        .length}
-                </span>
-              )}
             </NavLink>
           ))}
         </nav>

@@ -1,10 +1,14 @@
-import { books } from '@/mocks/library';
-export function BookName({ id }: { id: number }) {
-  const book = books[id];
+export function BookName({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle?: string;
+}) {
   return (
     <>
-      <div className="font-medium">{book.title}</div>
-      <div className="sub mt-1">{book.author}</div>
+      <div className="font-medium">{title}</div>
+      {subtitle && <div className="sub mt-1">{subtitle}</div>}
     </>
   );
 }
