@@ -23,6 +23,8 @@ export interface QueueEntry {
   title: string;
   person: string;
   enteredAt: string;
+  isbn?: string;
+  cpf?: string;
 }
 
 export interface QueueRanking {

@@ -44,6 +44,8 @@ export const toQueueEntry = (dto: QueueEntryDto): QueueEntry => ({
   title: dto.livro,
   person: dto.usuario,
   enteredAt: dto.data_hora,
+  isbn: dto.isbn,
+  cpf: dto.cpf,
 });
 
 export const toTransfer = (dto: TransferDto): Transfer => ({

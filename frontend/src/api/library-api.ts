@@ -45,6 +45,8 @@ export interface QueueEntryDto {
   livro: string;
   usuario: string;
   data_hora: string;
+  isbn?: string;
+  cpf?: string;
 }
 
 export interface QueueRankingDto {
@@ -129,6 +131,12 @@ export const libraryApi = {
       })}`,
     ),
 
+  returnLoan: (copyId: string) =>
+    apiRequest<boolean>("/atrasos/registrarDevolucao", {
+      method: "POST",
+      body: JSON.stringify({ id_exemplar: copyId }),
+    }),
+
   getUserOverdues: (cpf: string, libraryId?: number) =>
     apiRequest<UserOverdueDto[]>(
       `/usuario/atrasos${queryString({
@@ -152,6 +160,16 @@ export const libraryApi = {
 
   addToQueue: (libraryId: number, isbn: string, cpf: string) =>
     apiRequest<boolean>("/filaEspera/postFilaEspera", {
+      method: "POST",
+      body: JSON.stringify({
+        bibNo: libraryId,
+        isbn,
+        cpf,
+      }),
+    }),
+
+  removeFromQueue: (libraryId: number, isbn: string, cpf: string) =>
+    apiRequest<boolean>("/filaEspera/removerFilaEspera", {
       method: "POST",
       body: JSON.stringify({
         bibNo: libraryId,

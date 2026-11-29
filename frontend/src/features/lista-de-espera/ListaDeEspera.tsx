@@ -74,6 +74,7 @@ export function ListaDeEspera() {
     data: ranking = [],
     loading: rankingLoading,
     error: rankingError,
+    reload: reloadRanking,
   } = useApi(loadRanking);
   const error = librariesError ?? booksError ?? waitsError ?? rankingError;
 
@@ -169,8 +170,29 @@ export function ListaDeEspera() {
                     <Button
                       variant="outline"
                       className="!text-red-600"
-                      disabled
-                      title="Endpoint de remoção indisponível"
+                      disabled={!wait.isbn || !wait.cpf || !libraryId}
+                      title={
+                        wait.isbn && wait.cpf
+                          ? "Remover da fila"
+                          : "A API precisa retornar ISBN e CPF"
+                      }
+                      onClick={async () => {
+                        if (!wait.isbn || !wait.cpf || !libraryId) return;
+                        try {
+                          const success = await libraryApi.removeFromQueue(
+                            libraryId,
+                            wait.isbn,
+                            wait.cpf,
+                          );
+                          if (!success) throw new Error();
+                          setPage(0);
+                          reloadQueue();
+                          reloadRanking();
+                          toast.success("Removido da fila");
+                        } catch {
+                          toast.error("Não foi possível remover da fila");
+                        }
+                      }}
                     >
                       <Trash2 size={13} />
                       Remover

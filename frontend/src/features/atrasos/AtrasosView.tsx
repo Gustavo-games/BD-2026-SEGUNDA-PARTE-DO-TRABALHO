@@ -1,5 +1,6 @@
 import { BookOpen, Building2, Info, Search, Undo2, Users } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { toLibrary, toOverdueLoan } from "@/api/adapters";
 import { libraryApi } from "@/api/library-api";
 import { BookCover } from "@/components/shared/BookCover";
@@ -28,6 +29,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
   const [size, setSize] = useState("10");
   const [page, setPage] = useState(0);
   const [group, setGroup] = useState(false);
+  const [returning, setReturning] = useState<string>();
 
   const loadLibraries = useCallback(
     async () => (await libraryApi.getLibraries()).map(toLibrary),
@@ -65,6 +67,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
     data: loans = [],
     loading: loansLoading,
     error: loansError,
+    reload: reloadLoans,
   } = useApi(loadLoans);
   const rows = useMemo(
     () =>
@@ -278,9 +281,30 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
                   <td><Badge tone="red">{loan.overdueDays} dias</Badge></td>
                   {!personal && (
                     <td>
-                      <Button variant="outline" disabled title="Endpoint de devolução indisponível">
+                      <Button
+                        variant="outline"
+                        disabled={returning === loan.copyId}
+                        onClick={async () => {
+                          setReturning(loan.copyId);
+                          try {
+                            const success = await libraryApi.returnLoan(
+                              loan.copyId,
+                            );
+                            if (!success) throw new Error();
+                            setPage(0);
+                            reloadLoans();
+                            toast.success("Devolução registrada");
+                          } catch {
+                            toast.error("Não foi possível registrar a devolução");
+                          } finally {
+                            setReturning(undefined);
+                          }
+                        }}
+                      >
                         <Undo2 size={13} />
-                        Registrar Devolução
+                        {returning === loan.copyId
+                          ? "Registrando..."
+                          : "Registrar Devolução"}
                       </Button>
                     </td>
                   )}
