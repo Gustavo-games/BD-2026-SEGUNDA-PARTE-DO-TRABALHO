@@ -1,9 +1,4 @@
-function App() {
-  return (
-    <>
-      <h1>Biblioteca</h1>
-    </>
-  );
+import { AppRouter } from "@/app/router";
+export default function App() {
+  return <AppRouter />;
 }
-
-export default App;
