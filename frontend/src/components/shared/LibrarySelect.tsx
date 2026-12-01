@@ -7,19 +7,25 @@ export function LibrarySelect({
   value,
   onChange,
   includeAll = true,
+  loading = false,
+  disabled = false,
 }: {
   libraries: Library[];
   value: string;
   onChange: (value: string) => void;
   includeAll?: boolean;
+  loading?: boolean;
+  disabled?: boolean;
 }) {
   const names = libraries.map((library) => library.name);
+  const options = includeAll ? [ALL_LIBRARIES, ...names] : names;
 
   return (
     <Select
-      value={value}
+      value={loading ? "Carregando..." : value}
       onChange={onChange}
-      options={includeAll ? [ALL_LIBRARIES, ...names] : names}
+      options={loading ? ["Carregando..."] : options}
+      disabled={loading || disabled}
     />
   );
 }

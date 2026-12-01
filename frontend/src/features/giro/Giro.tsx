@@ -6,6 +6,7 @@ import { libraryApi } from "@/api/library-api";
 import { BookName } from "@/components/shared/BookName";
 import { FormField } from "@/components/shared/FormField";
 import { LibrarySelect } from "@/components/shared/LibrarySelect";
+import { LoadingIndicator, LoadingTableRow } from "@/components/shared/LoadingIndicator";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel, SectionTitle } from "@/components/shared/Panel";
 import { StatCard, StatsGrid } from "@/components/shared/StatCard";
@@ -49,8 +50,8 @@ export function Giro() {
       ).map(toGiroRow),
     [filter],
   );
-  const { data: libraries = [] } = useApi(loadLibraries);
-  const { data: books = [] } = useApi(loadBooks);
+  const { data: libraries = [], loading: librariesLoading } = useApi(loadLibraries);
+  const { data: books = [], loading: booksLoading } = useApi(loadBooks);
   const { data: rows = [], loading, error } = useApi(loadRows);
   const consultations = rows.reduce(
     (sum, item) => sum + item.consultations,
@@ -65,21 +66,23 @@ export function Giro() {
       <PageHeader
         title="Giro"
         description="Analise a utilização do acervo e acompanhe o giro por obra."
-        breadcrumb="Circulação / Giro"
       />
       <StatsGrid>
         <StatCard
+          loading={loading}
           label="Total de Consultas/Empréstimos"
           value={total}
           description={`${consultations} consultas · ${loans} empréstimos`}
         />
         <StatCard
+          loading={loading}
           label="Total de Exemplares"
           value={copies}
           description="Exemplares das obras no período"
         />
         <StatCard
           dark
+          loading={loading}
           label="Índice de Giro"
           value={formatDecimal(copies ? total / copies : 0)}
           description={`${total} movimentações / ${copies} exemplares`}
@@ -92,13 +95,19 @@ export function Giro() {
               libraries={libraries}
               value={library}
               onChange={setLibrary}
+              loading={librariesLoading}
             />
           </FormField>
           <FormField label="Livro">
             <Select
               value={book}
               onChange={setBook}
-              options={["Todas as obras", ...books.map((item) => item.title)]}
+              options={
+                booksLoading
+                  ? ["Carregando..."]
+                  : ["Todas as obras", ...books.map((item) => item.title)]
+              }
+              disabled={booksLoading}
             />
           </FormField>
           <FormField label="Data início">
@@ -149,7 +158,13 @@ export function Giro() {
       <Panel>
         <SectionTitle
           title="Detalhamento por obra"
-          extra={loading ? "Carregando..." : `${rows.length} registros`}
+          extra={
+            loading ? (
+              <LoadingIndicator label="Carregando" />
+            ) : (
+              `${rows.length} registros`
+            )
+          }
         />
         <Table
           headers={[
@@ -162,29 +177,39 @@ export function Giro() {
             "Índice de Giro",
           ]}
         >
-          {rows.map((item, index) => (
-            <tr key={`${item.title}-${item.library}-${index}`}>
-              <td><BookName title={item.title} /></td>
-              <td>{item.library}</td>
-              <td>{item.consultations}</td>
-              <td>{item.loans}</td>
-              <td className="font-semibold">{item.total}</td>
-              <td>{item.copies}</td>
-              <td><Badge>{formatDecimal(item.turnover)}</Badge></td>
-            </tr>
-          ))}
-          <tr className="bg-canvas font-semibold text-primary">
-            <td>Total do período</td>
-            <td>—</td>
-            <td>{consultations}</td>
-            <td>{loans}</td>
-            <td>{total}</td>
-            <td>{copies}</td>
-            <td>{formatDecimal(copies ? total / copies : 0)}</td>
-          </tr>
+          {loading ? (
+            <LoadingTableRow colSpan={7} />
+          ) : (
+            <>
+              {rows.map((item, index) => (
+                <tr key={`${item.title}-${item.library}-${index}`}>
+                  <td><BookName title={item.title} /></td>
+                  <td>{item.library}</td>
+                  <td>{item.consultations}</td>
+                  <td>{item.loans}</td>
+                  <td className="font-semibold">{item.total}</td>
+                  <td>{item.copies}</td>
+                  <td><Badge>{formatDecimal(item.turnover)}</Badge></td>
+                </tr>
+              ))}
+              <tr className="bg-canvas font-semibold text-primary">
+                <td>Total do período</td>
+                <td>—</td>
+                <td>{consultations}</td>
+                <td>{loans}</td>
+                <td>{total}</td>
+                <td>{copies}</td>
+                <td>{formatDecimal(copies ? total / copies : 0)}</td>
+              </tr>
+            </>
+          )}
         </Table>
         <div className="p-4 sub">
-          {loading ? "Carregando dados..." : `${rows.length} registros encontrados`}
+          {loading ? (
+            <LoadingIndicator label="Carregando dados..." />
+          ) : (
+            `${rows.length} registros encontrados`
+          )}
         </div>
       </Panel>
     </>

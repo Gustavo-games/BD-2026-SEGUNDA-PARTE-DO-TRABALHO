@@ -12,6 +12,7 @@ import { type ActiveCopiesDto, libraryApi } from "@/api/library-api";
 import { BookCover } from "@/components/shared/BookCover";
 import { FormField } from "@/components/shared/FormField";
 import { LibrarySelect } from "@/components/shared/LibrarySelect";
+import { LoadingIndicator } from "@/components/shared/LoadingIndicator";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel } from "@/components/shared/Panel";
 import { Badge } from "@/components/ui/Badge";
@@ -119,7 +120,6 @@ export function BuscarLivro({ initial = "" }: { initial?: string }) {
       <PageHeader
         title="Busca"
         description="Encontre sua próxima leitura em toda a rede de bibliotecas."
-        breadcrumb="Acervo / Busca"
       />
       <Panel className="p-4 mb-6">
         <form className="flex flex-wrap gap-4 items-end" onSubmit={submit}>
@@ -138,6 +138,7 @@ export function BuscarLivro({ initial = "" }: { initial?: string }) {
                 libraries={libraries}
                 value={library}
                 onChange={setLibrary}
+                loading={librariesLoading}
               />
             </FormField>
           </div>
@@ -155,10 +156,19 @@ export function BuscarLivro({ initial = "" }: { initial?: string }) {
       <div className="flex justify-between mb-3">
         <b>Resultado para “{filter.query}”</b>
         <span className="sub">
-          {loading ? "Carregando..." : `${results.length} livros encontrados`}
+          {loading ? (
+            <LoadingIndicator label="Carregando acervo" />
+          ) : (
+            `${results.length} livros encontrados`
+          )}
         </span>
       </div>
       <div className="space-y-4">
+        {loading && (
+          <Panel className="p-10 text-center text-muted">
+            <LoadingIndicator label="Carregando livros..." size={20} />
+          </Panel>
+        )}
         {results.map((book) => {
           const available = availableAt(book.isbn);
           const count = freeCount(book.isbn);
@@ -182,11 +192,13 @@ export function BuscarLivro({ initial = "" }: { initial?: string }) {
               <div className="w-56 text-center space-y-3">
                 <Badge tone={count ? "green" : "orange"}>
                   {availabilityLoading
-                    ? "Consultando..."
+                    ? <LoadingIndicator label="Consultando" size={14} />
                     : `${count} exemplares livres`}
                 </Badge>
                 <p className="sub">
-                  {count
+                  {availabilityLoading
+                    ? "Verificando disponibilidade..."
+                    : count
                     ? "Disponível para empréstimo."
                     : "Nenhum exemplar disponível."}
                 </p>

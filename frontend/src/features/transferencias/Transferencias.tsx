@@ -7,6 +7,7 @@ import { BookName } from "@/components/shared/BookName";
 import { EmptyTable } from "@/components/shared/EmptyTable";
 import { FormField } from "@/components/shared/FormField";
 import { LibrarySelect } from "@/components/shared/LibrarySelect";
+import { LoadingIndicator, LoadingTableRow } from "@/components/shared/LoadingIndicator";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel, SectionTitle } from "@/components/shared/Panel";
 import { Badge } from "@/components/ui/Badge";
@@ -30,8 +31,16 @@ export function Transferencias() {
     async () => (await libraryApi.getBooks()).map(toBook),
     [],
   );
-  const { data: libraries = [], error: librariesError } = useApi(loadLibraries);
-  const { data: books = [], error: booksError } = useApi(loadBooks);
+  const {
+    data: libraries = [],
+    loading: librariesLoading,
+    error: librariesError,
+  } = useApi(loadLibraries);
+  const {
+    data: books = [],
+    loading: booksLoading,
+    error: booksError,
+  } = useApi(loadBooks);
 
   const selectedFrom = from || libraries[0]?.name || "";
   const selectedTo = to || libraries[1]?.name || libraries[0]?.name || "";
@@ -64,6 +73,7 @@ export function Transferencias() {
   );
   const {
     data: copyIds = [],
+    loading: copyIdsLoading,
     error: copyIdsError,
     reload: reloadCopyIds,
   } = useApi(loadCopyIds);
@@ -93,7 +103,6 @@ export function Transferencias() {
       <PageHeader
         title="Transferência"
         description="Movimente exemplares entre bibliotecas e acompanhe o histórico."
-        breadcrumb="Circulação / Transferência"
       />
       {error && (
         <Panel className="p-4 mb-4 text-red-600">
@@ -112,6 +121,7 @@ export function Transferencias() {
               value={selectedFrom}
               onChange={setFrom}
               includeAll={false}
+              loading={librariesLoading}
             />
           </FormField>
           <FormField label="Biblioteca de Destino">
@@ -120,24 +130,33 @@ export function Transferencias() {
               value={selectedTo}
               onChange={setTo}
               includeAll={false}
+              loading={librariesLoading}
             />
           </FormField>
           <FormField label="Livro">
             <Select
               value={selectedTitle}
               onChange={setBook}
-              options={books.map((item) => item.title)}
+              options={booksLoading ? ["Carregando..."] : books.map((item) => item.title)}
+              disabled={booksLoading}
             />
             <span className="sub">
-              {copyIds.length} exemplares encontrados na biblioteca de origem
+              {booksLoading || copyIdsLoading ? (
+                <LoadingIndicator label="Buscando exemplares" size={14} />
+              ) : (
+                `${copyIds.length} exemplares encontrados na biblioteca de origem`
+              )}
             </span>
           </FormField>
           <FormField label="Exemplar Específico">
             <Select
               value={current}
               onChange={setCode}
+              disabled={copyIdsLoading}
               options={
-                copyIds.length
+                copyIdsLoading
+                  ? ["Carregando..."]
+                  : copyIds.length
                   ? copyIds.map((item) => item.id_exemplar)
                   : ["Nenhum disponível"]
               }
@@ -189,7 +208,9 @@ export function Transferencias() {
             description="Últimas movimentações na rede"
           />
           <Table headers={["Livro", "Tombo", "Origem → Destino", "Data/Hora", "Status"]}>
-            {transfers.map((item, index) => (
+            {transfersLoading ? (
+              <LoadingTableRow colSpan={5} label="Carregando transferências..." />
+            ) : transfers.map((item, index) => (
               <tr key={`${item.copyId}-${item.createdAt}-${index}`}>
                 <td><BookName title={item.title} /></td>
                 <td>{item.copyId}</td>
@@ -210,20 +231,27 @@ export function Transferencias() {
             <Select
               value={lookupTitle}
               onChange={setSearch}
-              options={books.map((item) => item.title)}
+              options={booksLoading ? ["Carregando..."] : books.map((item) => item.title)}
+              disabled={booksLoading}
             />
           </div>
           <div className="px-4 pb-3 flex justify-between">
             <b className="text-xs">Disponibilidade por biblioteca</b>
             <Badge>
-              {availability.reduce(
-                (sum, item) => sum + Number(item.exemplares_ativos),
-                0,
-              )} disponíveis
+              {availabilityLoading ? (
+                <LoadingIndicator label="Consultando" size={14} />
+              ) : (
+                `${availability.reduce(
+                  (sum, item) => sum + Number(item.exemplares_ativos),
+                  0,
+                )} disponíveis`
+              )}
             </Badge>
           </div>
           <Table headers={["Biblioteca", "Exemplares disponíveis"]}>
-            {availability.map((item) => (
+            {availabilityLoading ? (
+              <LoadingTableRow colSpan={2} label="Consultando bibliotecas..." />
+            ) : availability.map((item) => (
               <tr key={item.biblioteca}>
                 <td>
                   <Building2 size={14} className="inline mr-2" />
@@ -238,9 +266,11 @@ export function Transferencias() {
             ))}
           </Table>
           <div className="p-4 sub">
-            {availabilityLoading
-              ? "Consultando bibliotecas..."
-              : `${availability.length} bibliotecas consultadas`}
+            {availabilityLoading ? (
+              <LoadingIndicator label="Consultando bibliotecas..." />
+            ) : (
+              `${availability.length} bibliotecas consultadas`
+            )}
           </div>
         </Panel>
       </div>

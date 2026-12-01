@@ -81,11 +81,8 @@ export function Header({
           >
             <div className="text-left hidden sm:block">
               <b className="text-xs">
-                {funcionarios ? "Marina Costa" : "Sofia Almeida"}
-              </b>
-              <p className="sub">
                 {funcionarios ? "Bibliotecária" : "Estudante"}
-              </p>
+              </b>
             </div>
             <ChevronDown size={14} />
           </button>

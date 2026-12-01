@@ -12,6 +12,7 @@ import { BookName } from "@/components/shared/BookName";
 import { EmptyTable } from "@/components/shared/EmptyTable";
 import { FormField } from "@/components/shared/FormField";
 import { LibrarySelect } from "@/components/shared/LibrarySelect";
+import { LoadingIndicator, LoadingTableRow } from "@/components/shared/LoadingIndicator";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel, SectionTitle } from "@/components/shared/Panel";
 import { Badge } from "@/components/ui/Badge";
@@ -39,8 +40,16 @@ export function ListaDeEspera() {
     async () => (await libraryApi.getBooks()).map(toBook),
     [],
   );
-  const { data: libraries = [], error: librariesError } = useApi(loadLibraries);
-  const { data: books = [], error: booksError } = useApi(loadBooks);
+  const {
+    data: libraries = [],
+    loading: librariesLoading,
+    error: librariesError,
+  } = useApi(loadLibraries);
+  const {
+    data: books = [],
+    loading: booksLoading,
+    error: booksError,
+  } = useApi(loadBooks);
 
   const selectedLibrary = library || libraries[0]?.name || "";
   const selectedBook = book || books[0]?.title || "";
@@ -83,7 +92,6 @@ export function ListaDeEspera() {
       <PageHeader
         title="Fila de Espera"
         description="Gerencie reservas e identifique os livros mais disputados da rede."
-        breadcrumb="Circulação / Fila de espera"
       />
       {error && (
         <Panel className="p-4 mb-4 text-red-600">
@@ -102,7 +110,8 @@ export function ListaDeEspera() {
                 <Select
                   value={selectedBook}
                   onChange={setBook}
-                  options={books.map((item) => item.title)}
+                  options={booksLoading ? ["Carregando..."] : books.map((item) => item.title)}
+                  disabled={booksLoading}
                 />
               </FormField>
               <FormField label="CPF do usuário">
@@ -118,6 +127,7 @@ export function ListaDeEspera() {
                   value={selectedLibrary}
                   onChange={setLibrary}
                   includeAll={false}
+                  loading={librariesLoading}
                 />
               </FormField>
             </div>
@@ -159,7 +169,8 @@ export function ListaDeEspera() {
             <Table
               headers={["Livro", "Usuário", "Biblioteca", "Data/Hora", "Posição", "Ação"]}
             >
-              {waits.slice(page * 5, page * 5 + 5).map((wait, index) => (
+              {waitsLoading && <LoadingTableRow colSpan={6} label="Carregando fila..." />}
+              {!waitsLoading && waits.slice(page * 5, page * 5 + 5).map((wait, index) => (
                 <tr key={`${wait.title}-${wait.person}-${wait.enteredAt}`}>
                   <td><BookName title={wait.title} /></td>
                   <td>{wait.person}</td>
@@ -218,6 +229,7 @@ export function ListaDeEspera() {
               libraries={libraries}
               value={rankLibrary}
               onChange={setRankLibrary}
+              loading={librariesLoading}
             />
           </FormField>
           <div className="flex items-end gap-3 mt-4">
@@ -246,7 +258,12 @@ export function ListaDeEspera() {
             <span>TOP {rank.limit} LIVROS</span>
             <span>AGUARDANDO</span>
           </div>
-          {ranking.map((item, index) => (
+          {rankingLoading && (
+            <div className="py-10 text-center text-muted">
+              <LoadingIndicator label="Carregando ranking..." size={20} />
+            </div>
+          )}
+          {!rankingLoading && ranking.map((item, index) => (
             <div key={`${item.title}-${index}`} className="flex gap-3 py-4">
               <div><Badge>{String(index + 1).padStart(2, "0")}</Badge></div>
               <div className="flex-1">
@@ -266,9 +283,11 @@ export function ListaDeEspera() {
             </div>
           ))}
           <div className="border-t border-line pt-4 text-primary font-semibold text-xs">
-            {rankingLoading
-              ? "Carregando ranking..."
-              : `${ranking.reduce((sum, item) => sum + item.count, 0)} pessoas aguardando`}
+            {rankingLoading ? (
+              <LoadingIndicator label="Carregando ranking..." />
+            ) : (
+              `${ranking.reduce((sum, item) => sum + item.count, 0)} pessoas aguardando`
+            )}
           </div>
         </Panel>
       </div>

@@ -1,6 +1,10 @@
+import { useCallback } from "react";
 import { HelpCircle } from "lucide-react";
 import { NavLink } from "react-router";
 import { toast } from "sonner";
+import { libraryApi } from "@/api/library-api";
+import { LoadingIndicator } from "@/components/shared/LoadingIndicator";
+import { useApi } from "@/hooks/use-api";
 import { staffLinks, userLinks } from "./navigation";
 
 export function Sidebar({
@@ -13,6 +17,10 @@ export function Sidebar({
   onClose: () => void;
 }) {
   const links = funcionarios ? staffLinks : userLinks;
+  const loadLibraries = useCallback(() => libraryApi.getLibraries(), []);
+  const { data: libraries, loading } = useApi(loadLibraries);
+  const libraryCount = libraries?.length;
+
   return (
     <>
       <aside
@@ -51,7 +59,11 @@ export function Sidebar({
               <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />
               Rede conectada
             </div>
-            <p className="sub ml-3 mt-1">3 bibliotecas integradas</p>
+            <p className="sub ml-3 mt-1">
+              {loading || libraryCount === undefined
+                ? <LoadingIndicator label="Carregando bibliotecas" size={13} />
+                : `${libraryCount} ${libraryCount === 1 ? "biblioteca integrada" : "bibliotecas integradas"}`}
+            </p>
           </div>
         </div>
       </aside>

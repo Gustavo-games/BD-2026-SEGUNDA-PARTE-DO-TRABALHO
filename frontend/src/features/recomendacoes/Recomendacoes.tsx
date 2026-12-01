@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toLibrary, toRecommendation } from "@/api/adapters";
 import { type ActiveCopiesDto, libraryApi } from "@/api/library-api";
 import { LibrarySelect } from "@/components/shared/LibrarySelect";
+import { LoadingIndicator } from "@/components/shared/LoadingIndicator";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel } from "@/components/shared/Panel";
 import { useApi } from "@/hooks/use-api";
@@ -15,6 +16,7 @@ export function Recomendacoes() {
   const [availability, setAvailability] = useState<
     Record<string, ActiveCopiesDto[]>
   >({});
+  const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
   const loadLibraries = useCallback(
     async () => (await libraryApi.getLibraries()).map(toLibrary),
     [],
@@ -26,10 +28,13 @@ export function Recomendacoes() {
       ).map(toRecommendation),
     [],
   );
-  const { data: libraries = [] } = useApi(loadLibraries);
+  const {
+    data: libraries = [],
+    loading: librariesLoading,
+  } = useApi(loadLibraries);
   const {
     data: recommendationsData,
-    loading,
+    loading: recommendationsLoading,
     error,
   } = useApi(loadRecommendations);
   const recommendations = useMemo(
@@ -52,11 +57,18 @@ export function Recomendacoes() {
       })
       .catch(() => {
         if (active) setAvailability({});
+      })
+      .finally(() => {
+        if (active) setAvailabilityLoaded(true);
       });
     return () => {
       active = false;
     };
   }, [recommendationsData]);
+
+  const loading =
+    recommendationsLoading ||
+    Boolean(recommendationsData?.length && !availabilityLoaded);
 
   const visible = recommendations.filter((item) => {
     const rows = availability[item.isbn] ?? [];
@@ -72,7 +84,6 @@ export function Recomendacoes() {
       <PageHeader
         title="Recomendados para você com base no seu histórico"
         description="Novas histórias a partir dos livros que já passaram pela sua estante."
-        breadcrumb="Acervo / Recomendações"
       />
       <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
         <div className="flex gap-5 items-center">
@@ -86,6 +97,7 @@ export function Recomendacoes() {
             libraries={libraries}
             value={library}
             onChange={setLibrary}
+            loading={librariesLoading}
           />
         </div>
       </div>
@@ -105,6 +117,11 @@ export function Recomendacoes() {
           />
         ))}
       </div>
+      {loading && (
+        <Panel className="p-10 text-center text-muted">
+          <LoadingIndicator label="Carregando recomendações..." size={20} />
+        </Panel>
+      )}
       {!loading && !visible.length && (
         <Panel className="p-8 text-center sub">
           Nenhuma recomendação disponível nesta biblioteca.

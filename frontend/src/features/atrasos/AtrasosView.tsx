@@ -8,6 +8,7 @@ import { BookName } from "@/components/shared/BookName";
 import { EmptyTable } from "@/components/shared/EmptyTable";
 import { FormField } from "@/components/shared/FormField";
 import { LibrarySelect } from "@/components/shared/LibrarySelect";
+import { LoadingIndicator, LoadingTableRow } from "@/components/shared/LoadingIndicator";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel, SectionTitle } from "@/components/shared/Panel";
 import { StatCard, StatsGrid } from "@/components/shared/StatCard";
@@ -17,7 +18,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { Table } from "@/components/ui/Table";
 import { useApi } from "@/hooks/use-api";
-import { ALL_LIBRARIES, CURRENT_USER } from "@/lib/constants";
+import { ALL_LIBRARIES } from "@/lib/constants";
 import type { OverdueLoan } from "@/types/library";
 
 const CURRENT_USER_CPF = import.meta.env.VITE_CURRENT_USER_CPF || "";
@@ -53,7 +54,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
       return rows.map((item, index) => ({
         copyId: `usuario-${index}-${item.livro}`,
         title: item.livro,
-        person: CURRENT_USER,
+        person: "",
         library: item.biblioteca,
         expectedReturn: item.data_prevista,
         overdueDays: Number(item.dias_atraso),
@@ -93,18 +94,17 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
             ? "Confira seus empréstimos pendentes e organize suas próximas devoluções."
             : "Acompanhe os empréstimos em atraso."
         }
-        breadcrumb={
-          personal ? "Minha conta / Meus atrasados" : "Circulação / Atrasados"
-        }
       />
       <StatsGrid>
         <StatCard
+          loading={loading}
           label={personal ? "Livros em atraso" : "Empréstimos em atraso"}
           value={String(rows.length).padStart(2, "0")}
           description="Exemplares aguardando devolução"
           icon={<BookOpen size={18} />}
         />
         <StatCard
+          loading={loading}
           label={personal ? "Maior atraso" : "Usuários com pendências"}
           value={
             personal
@@ -119,6 +119,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
           icon={<Users size={18} />}
         />
         <StatCard
+          loading={loading}
           label={personal ? "Bibliotecas" : "Bibliotecas envolvidas"}
           value={String(
             new Set(rows.map((loan) => loan.library)).size,
@@ -138,14 +139,13 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
                   setLibrary(value);
                   setPage(0);
                 }}
+                loading={librariesLoading}
               />
             </FormField>
           </div>
           {personal ? (
             <div className="flex-1 text-right sub">
               Exibindo apenas seus empréstimos
-              <br />
-              {CURRENT_USER}
             </div>
           ) : (
             <>
@@ -202,7 +202,13 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
       <Panel>
         <SectionTitle
           title={personal ? "Seus livros em atraso" : "Empréstimos em atraso"}
-          extra={loading ? "Carregando..." : `${rows.length} empréstimos`}
+          extra={
+            loading ? (
+              <LoadingIndicator label="Carregando" />
+            ) : (
+              `${rows.length} empréstimos`
+            )
+          }
         />
         {!personal && (
           <div className="px-4 pb-3 flex">
@@ -231,7 +237,9 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
                 : ["Livro", "Código do Exemplar", "Usuário", "Biblioteca", "Data Prevista", "Dias em Atraso", "Ação"]
           }
         >
-          {!loading && rows.length === 0 ? (
+          {loading ? (
+            <LoadingTableRow colSpan={personal ? 4 : group ? 3 : 7} />
+          ) : rows.length === 0 ? (
             <EmptyTable />
           ) : group && !personal ? (
             names

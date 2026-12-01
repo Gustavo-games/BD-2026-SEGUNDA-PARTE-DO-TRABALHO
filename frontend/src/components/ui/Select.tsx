@@ -2,10 +2,15 @@ export interface SelectProps {
   value: string;
   onChange: (value: string) => void;
   options: string[];
+  disabled?: boolean;
 }
-export function Select({ value, onChange, options }: SelectProps) {
+export function Select({ value, onChange, options, disabled = false }: SelectProps) {
   return (
-    <select value={value} onChange={(event) => onChange(event.target.value)}>
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value)}
+    >
       {options.map((option) => (
         <option key={option}>{option}</option>
       ))}
