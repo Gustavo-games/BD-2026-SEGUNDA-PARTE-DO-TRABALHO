@@ -2,8 +2,8 @@ from servicos.database.conector import DatabaseManager
 
 
 class BibliotecaDatabase:
-    def __init__(self, db_provider=DatabaseManager()) -> None:
-        self.db = db_provider
+    def __init__(self, db_provider: DatabaseManager | None = None) -> None:
+        self.db = db_provider if db_provider is not None else DatabaseManager()
 
     #   Registrar transferência (id_exemplar, origem, destino)
     #   A origem é validada contra Exemplar.bib_No; só insere se o exemplar

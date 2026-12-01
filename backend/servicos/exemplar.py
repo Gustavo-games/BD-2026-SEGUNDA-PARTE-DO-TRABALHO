@@ -2,8 +2,8 @@ from servicos.database.conector import DatabaseManager
 
 
 class ExemplarDatabase:
-    def __init__(self, db_provider=DatabaseManager()) -> None:
-        self.db = db_provider
+    def __init__(self, db_provider: DatabaseManager | None = None) -> None:
+        self.db = db_provider if db_provider is not None else DatabaseManager()
 
 
     def get_exemplares(self, titulo, bibNo): # Nº de exemplares disponíveis dado nome do livro e biblioteca

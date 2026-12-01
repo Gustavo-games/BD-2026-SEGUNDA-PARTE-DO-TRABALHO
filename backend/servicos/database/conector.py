@@ -37,7 +37,7 @@ class DatabaseManager:
         except Exception as e:
             print("ERRO SQL:", e)
             self.conn.rollback()
-            return []
+            raise
     
     def execute_select_one(self, query: str, params: dict[str, Any] | None = None) -> dict | None:
         "Usado para SELECT com apenas uma linha de resposta"

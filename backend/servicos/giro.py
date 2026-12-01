@@ -4,8 +4,8 @@ from servicos.database.conector import DatabaseManager
 
 
 class GiroDatabase:
-    def __init__(self, db_provider=DatabaseManager()) -> None:
-        self.db = db_provider
+    def __init__(self, db_provider: DatabaseManager | None = None) -> None:
+        self.db = db_provider if db_provider is not None else DatabaseManager()
 
     def get_consultaEemprestimo(self, biblioteca, livro, data_ini, data_fim): # TABELA CONSULTA+EMPRESTIMO
         hoje = date.today()

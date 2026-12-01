@@ -64,6 +64,7 @@ export function Transferencias() {
   );
   const {
     data: copyIds = [],
+    error: copyIdsError,
     reload: reloadCopyIds,
   } = useApi(loadCopyIds);
   const {
@@ -81,7 +82,11 @@ export function Transferencias() {
     ? code
     : copyIds[0]?.id_exemplar ?? "";
   const error =
-    librariesError ?? booksError ?? transfersError ?? availabilityError;
+    librariesError ??
+    booksError ??
+    copyIdsError ??
+    transfersError ??
+    availabilityError;
 
   return (
     <>
@@ -92,7 +97,7 @@ export function Transferencias() {
       />
       {error && (
         <Panel className="p-4 mb-4 text-red-600">
-          Não foi possível carregar transferências: {error.message}
+          Não foi possível carregar os dados da transferência: {error.message}
         </Panel>
       )}
       <Panel className="p-4 mb-5">

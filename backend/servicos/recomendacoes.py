@@ -2,8 +2,8 @@ from servicos.database.conector import DatabaseManager
 
 
 class RecomendacoesDatabase:
-    def __init__(self, db_provider=DatabaseManager()) -> None:
-        self.db = db_provider
+    def __init__(self, db_provider: DatabaseManager | None = None) -> None:
+        self.db = db_provider if db_provider is not None else DatabaseManager()
             
     # Recomendar 5 livros parecidos com um livro, em uma biblioteca
     # Ordem: mesma categoria > autores em comum > palavras-chave em comum

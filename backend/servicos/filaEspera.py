@@ -2,8 +2,8 @@ from servicos.database.conector import DatabaseManager
 
 
 class FilaDatabase:
-    def __init__(self, db_provider=DatabaseManager()) -> None:
-        self.db = db_provider
+    def __init__(self, db_provider: DatabaseManager | None = None) -> None:
+        self.db = db_provider if db_provider is not None else DatabaseManager()
 
     def post_espera(self, bibNo, isbn, cpf): # Insere um usuario na fila de espera
         post = """
