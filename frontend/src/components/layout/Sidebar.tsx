@@ -24,44 +24,46 @@ export function Sidebar({
   return (
     <>
       <aside
-        className={`fixed top-[65px] bottom-0 left-0 w-[195px] bg-white border-r border-line z-20 flex flex-col p-3 ${open ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 transition-transform`}
+        className={`fixed top-[78px] bottom-3 left-3 w-[220px] z-20 flex flex-col gap-3 pointer-events-none ${open ? "translate-x-0" : "-translate-x-[calc(100%+12px)]"} md:translate-x-0 transition-transform duration-200`}
       >
-        <div className="sub text-[10px] uppercase px-3 mt-5 mb-4">
-          {funcionarios ? "Circulação" : "Minha biblioteca"}
+        <div className="bg-white border border-line rounded-xl p-3 shadow-[0_8px_24px_rgba(23,72,92,0.08)] pointer-events-auto">
+          <div className="sub text-xs uppercase tracking-wide px-3 pt-2 mb-3">
+            {funcionarios ? "Circulação" : "Minha biblioteca"}
+          </div>
+          <nav className="space-y-1">
+            {links.map(([label, path, Icon]) => (
+              <NavLink
+                key={path}
+                to={path}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `flex gap-3 items-center px-3 py-3 rounded-lg text-sm transition-colors ${isActive ? "bg-primary-soft text-primary font-semibold" : "text-muted hover:bg-secondary-soft hover:text-primary"}`
+                }
+              >
+                <Icon size={19} />
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
         </div>
-        <nav className="space-y-2">
-          {links.map(([label, path, Icon]) => (
-            <NavLink
-              key={path}
-              to={path}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `flex gap-3 items-center px-3 py-3 rounded-md text-xs ${isActive ? "bg-[#eaf1f9] text-primary font-semibold" : "text-muted hover:bg-slate-50"}`
-              }
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        <div className="mt-auto">
+        <div className="mt-auto bg-white border border-line rounded-xl p-3 shadow-[0_8px_24px_rgba(23,72,92,0.08)] pointer-events-auto">
           <button
-            className="border-t border-line w-full py-5 flex items-center gap-3 text-muted text-xs px-3"
+            className="w-full py-3 flex items-center gap-3 text-muted hover:text-primary hover:bg-secondary-soft rounded-lg text-sm px-2 transition-colors"
             onClick={() =>
               toast.info("Demonstração local do sistema de bibliotecas")
             }
           >
-            <HelpCircle size={16} />
+            <HelpCircle size={18} />
             Central de ajuda
           </button>
-          <div className="bg-canvas rounded-md p-3 mb-2 text-xs">
+          <div className="bg-canvas rounded-lg p-3 mt-1 text-sm">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />
               Rede conectada
             </div>
             <p className="sub ml-3 mt-1">
               {loading || libraryCount === undefined
-                ? <LoadingIndicator label="Carregando bibliotecas" size={13} />
+                ? <LoadingIndicator label="Carregando bibliotecas" size={15} />
                 : `${libraryCount} ${libraryCount === 1 ? "biblioteca integrada" : "bibliotecas integradas"}`}
             </p>
           </div>

@@ -38,7 +38,7 @@ export function LivroCard({
         </div>
       </div>
       <div className="border-t border-line pt-3">
-        <div className="bg-[#eaf1f9] text-primary p-3 rounded text-xs flex gap-2 items-center">
+        <div className="bg-primary-soft text-primary p-3 rounded text-xs flex gap-2 items-center">
           <Sparkles size={15} />
           {reason}
         </div>

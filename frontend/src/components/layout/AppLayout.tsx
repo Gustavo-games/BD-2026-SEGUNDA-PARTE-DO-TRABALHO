@@ -17,7 +17,7 @@ export function AppLayout() {
         open={menu}
         onClose={() => setMenu(false)}
       />
-      <main className="pt-[65px] md:ml-[195px]">
+      <main className="pt-[66px] md:ml-[244px]">
         <div className="p-4 md:p-7 lg:p-8 max-w-[1600px] mx-auto">
           <Outlet />
         </div>

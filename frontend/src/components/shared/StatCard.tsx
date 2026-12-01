@@ -21,21 +21,21 @@ export function StatCard({
       className={`rounded-lg border border-line p-4 relative ${dark ? 'bg-primary text-white' : 'bg-white'}`}
       aria-busy={loading}
     >
-      <div className={dark ? 'text-blue-100 text-xs' : 'sub'}>{label}</div>
+      <div className={dark ? 'text-secondary-soft text-sm' : 'text-muted text-sm'}>{label}</div>
       <div className="text-3xl font-semibold my-2 min-h-9 flex items-center">
         {loading ? (
           <LoadingIndicator
             label="Carregando"
             size={22}
-            className={`text-sm font-normal ${dark ? "text-blue-100" : "text-muted"}`}
+            className={`text-sm font-normal ${dark ? "text-secondary-soft" : "text-muted"}`}
           />
         ) : (
           value
         )}
       </div>
-      <div className={`text-[11px] ${dark ? 'text-blue-100' : 'text-muted'}`}>{description}</div>
+      <div className={`text-[13px] ${dark ? 'text-secondary-soft' : 'text-muted'}`}>{description}</div>
       {icon && (
-        <div className="absolute top-4 right-4 bg-blue-50 text-primary p-2 rounded-lg">{icon}</div>
+        <div className="absolute top-4 right-4 bg-secondary-soft text-primary p-2 rounded-lg">{icon}</div>
       )}
     </div>
   );

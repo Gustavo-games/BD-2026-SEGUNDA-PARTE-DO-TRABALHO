@@ -328,7 +328,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
         />
       </Panel>
       {personal && (
-        <div className="mt-5 bg-[#eaf1f9] rounded-lg p-4 flex gap-3 text-primary">
+        <div className="mt-5 bg-primary-soft rounded-lg p-4 flex gap-3 text-primary">
           <Info size={20} />
           <div>
             <b>Como regularizar seus empréstimos</b>

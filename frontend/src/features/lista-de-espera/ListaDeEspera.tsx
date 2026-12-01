@@ -273,7 +273,7 @@ export function ListaDeEspera() {
                 </div>
                 <div className="h-1 bg-slate-100 rounded mt-3">
                   <div
-                    className="h-1 rounded bg-[#7c9fc8]"
+                    className="h-1 rounded bg-secondary"
                     style={{
                       width: `${ranking[0] ? (item.count / ranking[0].count) * 100 : 0}%`,
                     }}

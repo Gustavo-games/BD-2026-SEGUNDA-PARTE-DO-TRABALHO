@@ -1,11 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 @theme {
-  --color-primary: #173b63;
+  --color-primary: #17485c;
+  --color-primary-hover: #103947;
+  --color-primary-soft: #e8f1f4;
+  --color-secondary: #76bbd8;
+  --color-secondary-soft: #edf7fb;
   --color-canvas: #f4f7f9;
   --color-muted: #718096;
   --color-line: #e0e6ed;
-  --font-sans: Inter, Arial, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', Arial, sans-serif;
 }
 @layer base {
   body {
@@ -39,10 +43,10 @@
     @apply bg-white border border-line rounded-lg overflow-hidden;
   }
   .btn {
-    @apply inline-flex justify-center items-center gap-2 rounded-md px-4 py-2.5 text-xs font-semibold bg-primary text-white hover:bg-[#24517e] transition-colors whitespace-nowrap;
+    @apply inline-flex justify-center items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors whitespace-nowrap;
   }
   .outline-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line text-primary px-3 py-2 text-xs font-semibold hover:bg-blue-50 whitespace-nowrap;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line text-primary px-3 py-2 text-sm font-semibold hover:bg-secondary-soft whitespace-nowrap;
   }
   .sub {
     @apply text-muted text-xs;
