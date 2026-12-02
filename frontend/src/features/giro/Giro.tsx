@@ -23,7 +23,7 @@ type GiroType = "Ambos" | "Consultas" | "Empréstimos";
 export function Giro() {
   const [library, setLibrary] = useState(ALL_LIBRARIES);
   const [book, setBook] = useState("Todas as obras");
-  const [start, setStart] = useState("2026-11-01");
+  const [start, setStart] = useState("2024-01-01");
   const [end, setEnd] = useState("2026-11-28");
   const [type, setType] = useState<GiroType>("Ambos");
   const [filter, setFilter] = useState({ library, book, start, end, type });
@@ -78,7 +78,6 @@ export function Giro() {
           loading={loading}
           label="Total de Exemplares"
           value={copies}
-          description="Exemplares das obras no período"
         />
         <StatCard
           dark

@@ -11,7 +11,7 @@ export function StatCard({
 }: {
   label: string;
   value: ReactNode;
-  description: string;
+  description?: string;
   icon?: ReactNode;
   dark?: boolean;
   loading?: boolean;
@@ -33,7 +33,11 @@ export function StatCard({
           value
         )}
       </div>
-      <div className={`text-[13px] ${dark ? 'text-secondary-soft' : 'text-muted'}`}>{description}</div>
+      {description && (
+        <div className={`text-[13px] ${dark ? 'text-secondary-soft' : 'text-muted'}`}>
+          {description}
+        </div>
+      )}
       {icon && (
         <div className="absolute top-4 right-4 bg-secondary-soft text-primary p-2 rounded-lg">{icon}</div>
       )}

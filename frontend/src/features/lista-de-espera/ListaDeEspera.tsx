@@ -101,8 +101,8 @@ export function ListaDeEspera() {
       <div className="grid lg:grid-cols-[2fr_1fr] gap-4">
         <div className="space-y-4">
           <Panel className="p-4">
-            <h2 className="font-semibold">Adicionar à fila</h2>
-            <p className="sub mt-1 mb-4">
+            <h2 className="text-base font-semibold">Adicionar à fila</h2>
+            <p className="text-sm text-muted mt-1 mb-4">
               Reserve uma obra para um usuário da biblioteca.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -131,10 +131,7 @@ export function ListaDeEspera() {
                 />
               </FormField>
             </div>
-            <div className="flex justify-between items-center gap-3 mt-4">
-              <span className="sub">
-                A posição será definida pela ordem de entrada no servidor.
-              </span>
+            <div className="flex justify-end items-center gap-3 mt-4">
               <Button
                 disabled={!selectedBook || !cpf.trim() || !libraryId}
                 onClick={async () => {
@@ -222,8 +219,9 @@ export function ListaDeEspera() {
           </Panel>
         </div>
         <Panel className="p-4">
-          <h2 className="font-semibold">Ranking de Maiores Filas</h2>
-          <p className="sub mt-1 mb-5">Os livros mais disputados da rede.</p>
+          <h2 className="text-base font-semibold mb-5">
+            Ranking de Maiores Filas
+          </h2>
           <FormField label="Biblioteca">
             <LibrarySelect
               libraries={libraries}

@@ -12,6 +12,7 @@ import { type ActiveCopiesDto, libraryApi } from "@/api/library-api";
 import { BookCover } from "@/components/shared/BookCover";
 import { FormField } from "@/components/shared/FormField";
 import { LibrarySelect } from "@/components/shared/LibrarySelect";
+import { LibraryAvailability } from "@/components/shared/LibraryAvailability";
 import { LoadingIndicator } from "@/components/shared/LoadingIndicator";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel } from "@/components/shared/Panel";
@@ -189,19 +190,15 @@ export function BuscarLivro({ initial = "" }: { initial?: string }) {
                 <Badge tone="gray">{book.category ?? "Sem categoria"}</Badge>
                 <p className="sub mt-3">ISBN: {book.isbn}</p>
               </div>
-              <div className="w-56 text-center space-y-3">
+              <div className="w-72 text-center space-y-3">
                 <Badge tone={count ? "green" : "orange"}>
                   {availabilityLoading
                     ? <LoadingIndicator label="Consultando" size={14} />
                     : `${count} exemplares livres`}
                 </Badge>
-                <p className="sub">
-                  {availabilityLoading
-                    ? "Verificando disponibilidade..."
-                    : count
-                    ? "Disponível para empréstimo."
-                    : "Nenhum exemplar disponível."}
-                </p>
+                {!availabilityLoading && !count && (
+                  <p className="sub">Nenhum exemplar disponível.</p>
+                )}
                 {!count && !availabilityLoading && (
                   <Button
                     variant="outline"
@@ -227,14 +224,12 @@ export function BuscarLivro({ initial = "" }: { initial?: string }) {
                   </Button>
                 )}
                 {count > 0 && (
-                  <div className="sub">
-                    {available
-                      .map(
-                        (item) =>
-                          `${item.biblioteca} (${item.exemplares_ativos})`,
-                      )
-                      .join(" · ")}
-                  </div>
+                  <LibraryAvailability
+                    libraries={available.map((item) => ({
+                      name: item.biblioteca,
+                      count: Number(item.exemplares_ativos),
+                    }))}
+                  />
                 )}
               </div>
             </Panel>

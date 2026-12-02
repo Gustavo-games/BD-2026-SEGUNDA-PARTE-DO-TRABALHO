@@ -1,7 +1,5 @@
 import { useCallback } from "react";
-import { HelpCircle } from "lucide-react";
 import { NavLink } from "react-router";
-import { toast } from "sonner";
 import { libraryApi } from "@/api/library-api";
 import { LoadingIndicator } from "@/components/shared/LoadingIndicator";
 import { useApi } from "@/hooks/use-api";
@@ -47,16 +45,7 @@ export function Sidebar({
           </nav>
         </div>
         <div className="mt-auto bg-white border border-line rounded-xl p-3 shadow-[0_8px_24px_rgba(23,72,92,0.08)] pointer-events-auto">
-          <button
-            className="w-full py-3 flex items-center gap-3 text-muted hover:text-primary hover:bg-secondary-soft rounded-lg text-sm px-2 transition-colors"
-            onClick={() =>
-              toast.info("Demonstração local do sistema de bibliotecas")
-            }
-          >
-            <HelpCircle size={18} />
-            Central de ajuda
-          </button>
-          <div className="bg-canvas rounded-lg p-3 mt-1 text-sm">
+          <div className="bg-canvas rounded-lg p-3 text-sm">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />
               Rede conectada

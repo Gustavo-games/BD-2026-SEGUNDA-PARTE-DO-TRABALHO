@@ -100,7 +100,6 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
           loading={loading}
           label={personal ? "Livros em atraso" : "Empréstimos em atraso"}
           value={String(rows.length).padStart(2, "0")}
-          description="Exemplares aguardando devolução"
           icon={<BookOpen size={18} />}
         />
         <StatCard
@@ -114,7 +113,7 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
           description={
             personal
               ? "Prazo de devolução vencido"
-              : "Com pelo menos um empréstimo em atraso"
+              : undefined
           }
           icon={<Users size={18} />}
         />
@@ -124,7 +123,6 @@ export function AtrasosView({ personal = false }: { personal?: boolean }) {
           value={String(
             new Set(rows.map((loan) => loan.library)).size,
           ).padStart(2, "0")}
-          description="Em toda a rede de bibliotecas"
           icon={<Building2 size={18} />}
         />
       </StatsGrid>

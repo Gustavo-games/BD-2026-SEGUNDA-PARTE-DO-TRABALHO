@@ -2,6 +2,7 @@ import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router";
 import type { ActiveCopiesDto } from "@/api/library-api";
 import { BookCover } from "@/components/shared/BookCover";
+import { LibraryAvailability } from "@/components/shared/LibraryAvailability";
 import { Panel } from "@/components/shared/Panel";
 import { ALL_LIBRARIES } from "@/lib/constants";
 import type { Recommendation } from "@/types/library";
@@ -35,6 +36,17 @@ export function LivroCard({
           <b>{recommendation.title}</b>
           <span className="sub">ISBN: {recommendation.isbn}</span>
           <span className="sub">Recomendação personalizada</span>
+          <button
+            aria-label={`Ver ${recommendation.title}`}
+            className="self-start inline-flex items-center justify-center rounded-md bg-primary-soft p-2 text-primary hover:bg-secondary-soft transition-colors"
+            onClick={() =>
+              navigate(
+                `/usuario/busca?q=${encodeURIComponent(recommendation.title)}`,
+              )
+            }
+          >
+            <ArrowRight size={18} />
+          </button>
         </div>
       </div>
       <div className="border-t border-line pt-3">
@@ -47,23 +59,12 @@ export function LivroCard({
         <Check size={15} />
         {count} exemplares livres
       </span>
-      <div className="flex items-center justify-between">
-        <span className="sub">
-          {available.map((item) => item.biblioteca).join(" e ") ||
-            "Sem disponibilidade"}
-        </span>
-        <button
-          aria-label={`Ver ${recommendation.title}`}
-          className="text-primary"
-          onClick={() =>
-            navigate(
-              `/usuario/busca?q=${encodeURIComponent(recommendation.title)}`,
-            )
-          }
-        >
-          <ArrowRight size={18} />
-        </button>
-      </div>
+      <LibraryAvailability
+        libraries={available.map((item) => ({
+          name: item.biblioteca,
+          count: Number(item.exemplares_ativos),
+        }))}
+      />
     </Panel>
   );
 }

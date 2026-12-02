@@ -110,8 +110,8 @@ export function Transferencias() {
         </Panel>
       )}
       <Panel className="p-4 mb-5">
-        <h2 className="font-semibold">Nova transferência</h2>
-        <p className="sub mt-1 mb-4">
+        <h2 className="text-base font-semibold">Nova transferência</h2>
+        <p className="text-sm text-muted mt-1 mb-4">
           Selecione a rota e o exemplar que será movimentado.
         </p>
         <div className="grid sm:grid-cols-2 gap-4">

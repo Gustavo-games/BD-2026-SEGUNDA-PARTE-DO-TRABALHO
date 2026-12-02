@@ -7,6 +7,7 @@ from rotas.filaEspera import filaEspera_blueprint
 from rotas.usuario import usuario_blueprint 
 from rotas.recomendacoes import recomendacoes_blueprint 
 from rotas.biblioteca import biblioteca_blueprint
+from servicos.database.conector import close_connection_pool
 
 app = Flask(__name__)
 
@@ -26,4 +27,7 @@ app.register_blueprint(usuario_blueprint)
 app.register_blueprint(recomendacoes_blueprint)
 app.register_blueprint(biblioteca_blueprint)
 
-app.run("0.0.0.0", port=8000, debug=False)
+try:
+    app.run("0.0.0.0", port=8000, debug=False)
+finally:
+    close_connection_pool()
